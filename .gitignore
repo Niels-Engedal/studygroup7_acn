@@ -1,0 +1,6 @@
+env
+__pycache__
+/results
+
+# and just in case we ever do something like that
+.env
