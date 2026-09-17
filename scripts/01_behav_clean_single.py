@@ -84,9 +84,10 @@ def calc_summary_statistics(df_in: pd.DataFrame, subject: str) -> dict[str, pd.D
     return summaries
 
 if __name__ == "__main__":
-    parser = setup_argparser(description="Apply cleaning to participant behavioral data", subject=True)
+    parser = setup_argparser(description="Apply cleaning to single subject behavioral data", subject=True)
     args = parser.parse_args()
     subject = args.subject
+    print(f"[STEP 01] - Running Behavioral Analysis of Single Subject: {subject}")
 
     # Load
     subject_behav_data_raw = load_subject_behav(subject)
