@@ -8,7 +8,7 @@ from utils.fnames import FileNames
 
 ## list of bad channels for each subject
 BAD_CHANNELS = {
-    "0190": [""],
+    "0190": ["MEG0922"],
 }
 
 DATES = {
@@ -102,5 +102,3 @@ fnames.add('reports', '{results}/reports')
 fnames.add('anatomy_report', '{reports}/{subject}/{subject}_anatomy_report.h5')
 fnames.add('preproc_report', '{reports}/{subject}/{subject}_preproc_report.h5')
 # --------------------------- END OF RESULTS ---------------------------
-
-
