@@ -32,7 +32,6 @@ N_ICA_COMPONENTS = 0.99
 ICA_METHOD = "fastica"
 RANDOM_STATE = 42
 
-
 # ------------------------------------------------------------------
 # SOURCE MODELLING
 # ------------------------------------------------------------------
@@ -89,7 +88,7 @@ fnames.add("meg_results_per_subject", "{meg_results}/{subject}")
 
 # Cleaned data
 fnames.add('sub_behav_result_clean', '{behav_results_per_subject}/{subject}_clean.csv')
-fnames.add('sub_meg_result_clean', '{meg_results_per_subject}/{subject}_clean.csv')
+fnames.add('sub_filtered', '{meg_results_per_subject}/{subject}_{l_freq}_{h_freq}_{method}.fif')
 
 # Summaries of behav
 fnames.add(

@@ -1,3 +1,6 @@
+import sys
+sys.path.append("..") # Adds the scripts/ directory to the path
+
 import mne
 
 from params import fnames, L_FREQ, H_FREQ, ICA_L_FREQ, FILT_METHOD, BAD_CHANNELS, DATES
@@ -5,12 +8,11 @@ from utils.argparser import setup_argparser
 from utils.logger import setup_report, save_report
 
 
-
-
-if __name__ == "__main__":
+if __name__ == "__main__": # TODO: Doesn't this need to be "__03_filter__" or am I misremembering?
     parser = setup_argparser(description="Apply filter to raw data", subject=True)
     args = parser.parse_args()
     subject = args.subject
+    plot_bad_channels = args.plot_bad_channels
 
 
     # ------------------------------------------------------------------
@@ -30,9 +32,11 @@ if __name__ == "__main__":
     # ------------------------------------------------------------------
     raw_path = fnames.sub_raw(subject=subject, date=date)
 
-    # TODO: read in the data
-    
+    # read in the data
+    raw = mne.io.read_raw_fif(raw_path, preload=True)
+
     # TODO: add the bad channels to the raw info
+    raw.info["bads"] = bad_chs_sub
 
     # ------------------------------------------------------------------
     # Create preprocessing report
@@ -45,7 +49,7 @@ if __name__ == "__main__":
     report.add_raw(
         raw, 
         title="Raw data", 
-        psd=True,  # PSD useful for identifying noisy/bad channels
+        psd=plot_bad_channels,  # PSD useful for identifying noisy/bad channels
         butterfly=20, # show 20 segments 
         replace=True
     )
@@ -64,7 +68,7 @@ if __name__ == "__main__":
     report.add_raw(
         raw_filtered, 
         title=f"Filtered data ({L_FREQ}-{H_FREQ} Hz)", 
-        psd=True, 
+        psd=plot_bad_channels, 
         butterfly=20, 
         replace=True
     )
@@ -76,11 +80,28 @@ if __name__ == "__main__":
     # ------------------------------------------------------------------
     raw_ica = raw.copy()
     
-    # TODO: filter the data between ICA_L_FREQ and H_FREQ
-    # TODO: create a filepath
-    # TODO: save the filtered data
-    # TODO: add to the report!
+    # filter the data between ICA_L_FREQ and H_FREQ
+    raw_ica.filter(ICA_L_FREQ, H_FREQ, method=FILT_METHOD)
 
+    # create a filepath 
+    # TODO: # We can improve the code by using an appropriate _STR version for floats to avoid violating mne naming conventions
+            # We don't do that now though as it is bothersome...
+    filtered_path = fnames.sub_filtered(subject=subject, l_freq=ICA_L_FREQ, h_freq=H_FREQ, method=FILT_METHOD)
+    filtered_path.parent.mkdir(parents=True, exist_ok=True)
+
+    # save the filtered ica data
+    raw_ica.save(filtered_path, overwrite=True)
+
+    # add to the report!
+    report.add_raw(
+        raw_ica, 
+        title=f"ICA prepared filtered data ({ICA_L_FREQ}-{H_FREQ} Hz)", 
+        psd=plot_bad_channels, 
+        butterfly=20, 
+        replace=True
+    )
+    
+    del raw_ica
 
     # ------------------------------------------------------------------
     # Save report

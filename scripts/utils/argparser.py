@@ -3,7 +3,8 @@ import argparse as ap
 
 def setup_argparser(description: str,
  subject:bool = True,
- subjects:[list | str] = "all"): #TODO: do we want to add a "subjects" option here as well 
+ subjects:[list | str] = "all",
+ plot_bad_channels:bool = True): #TODO: do we want to add a "subjects" option here as well 
  #or what do we do to do multiple subjects?
  # The current version I've added the idea is that we can either provide a list of multiple subject id's
  # or it can lookup all subjects in the raw folder with "all"?
@@ -19,5 +20,8 @@ def setup_argparser(description: str,
         # then make list of subject ids
         # if 'all' is the argument (default) return this list, otherwise return the overriding list provided by user in CLI?
         parser.add_argument("--subjects", default="all", help="Multiple subjects as list or string 'all' for all available in data folder")
+
+    if plot_bad_channels:
+        parser.add_argument("--plot_bad_channels", default=True, help="If enabled saves plots of all channels as power spectral densities for identifying bad channels in mne report")
 
     return parser
