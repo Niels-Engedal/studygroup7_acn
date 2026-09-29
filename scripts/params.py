@@ -31,6 +31,7 @@ DOWNSAMPLE_RATE = 250
 N_ICA_COMPONENTS = 0.99
 ICA_METHOD = "fastica"
 RANDOM_STATE = 42
+ICA_DECIM = 10
 
 # ------------------------------------------------------------------
 # SOURCE MODELLING
