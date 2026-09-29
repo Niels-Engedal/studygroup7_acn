@@ -36,7 +36,6 @@ if __name__ == "__main__":
     ica = mne.preprocessing.ICA(n_components=N_ICA_COMPONENTS, random_state=RANDOM_STATE, method=ICA_METHOD)
     ica.fit(raw_ica, decim=ICA_DECIM)
 
-
     # ------------------------------------------------------------------
     # Find onsets of heart beats and blinks. Create epochs around them
     # ------------------------------------------------------------------
@@ -84,7 +83,7 @@ if __name__ == "__main__":
     raw_filtered_path = fnames.sub_filtered(subject=subject, l_freq=L_FREQ, h_freq=H_FREQ, method=FILT_METHOD)
 
     # TODO: load it. 
-    raw_filtered = mne.io.read_raw(raw_filtered_path)
+    raw_filtered = mne.io.read_raw(raw_filtered_path, preload=True)
 
     # ------------------------------------------------------------------
     # add the ICA components to the report and save it
