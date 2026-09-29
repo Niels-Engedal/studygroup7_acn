@@ -89,7 +89,10 @@ fnames.add("meg_results_per_subject", "{meg_results}/{subject}")
 
 # Cleaned data
 fnames.add('sub_behav_result_clean', '{behav_results_per_subject}/{subject}_clean.csv')
-fnames.add('sub_filtered', '{meg_results_per_subject}/{subject}_{l_freq}_{h_freq}_{method}.fif')
+fnames.add('sub_filtered', '{meg_results_per_subject}/{subject}_filtered_{l_freq}_{h_freq}_{method}.fif')
+fnames.add('sub_ica', '{meg_results_per_subject}/{subject}_ica_{l_freq}_{h_freq}_{method}.fif')
+fnames.add('sub_filtered_ica', '{meg_results_per_subject}/{subject}_filtered_ica_{l_freq}_{h_freq}_{method}.fif')
+
 
 # Summaries of behav
 fnames.add(

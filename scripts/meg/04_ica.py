@@ -34,7 +34,7 @@ if __name__ == "__main__":
     # ------------------------------------------------------------------
 
     ica = mne.preprocessing.ICA(n_components=N_ICA_COMPONENTS, random_state=RANDOM_STATE, method=ICA_METHOD)
-    ica.fit(raw_ica_fit, decim=ICA_DECIM)
+    ica.fit(raw_ica, decim=ICA_DECIM)
 
 
     # ------------------------------------------------------------------
@@ -60,8 +60,8 @@ if __name__ == "__main__":
     
     eog_epochs.decimate(5)
     eog_epochs.load_data()
-    eog_epochs.aplpy_baseline((None, None))
-    eog_inds, eoc_scores = ica.find_bads_eog(eog_epochs, method = "ctps")
+    eog_epochs.apply_baseline((None, None))
+    eog_inds, eog_scores = ica.find_bads_eog(eog_epochs)
     print("    Found %d EOG indices" % (len(eog_inds),))
 
     # ------------------------------------------------------------------
@@ -72,7 +72,7 @@ if __name__ == "__main__":
     # ------------------------------------------------------------------
     # save ica!
     # ------------------------------------------------------------------
-    ica_path = fnames.sub_ica(subject=subject)
+    ica_path = fnames.sub_ica(subject=subject, l_freq=ICA_L_FREQ, h_freq=H_FREQ, method=FILT_METHOD)
     ica.save(ica_path, overwrite=True)
 
     del raw_ica
