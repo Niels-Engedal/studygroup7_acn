@@ -4,7 +4,8 @@ import argparse as ap
 def setup_argparser(description: str,
  subject:bool = True,
  subjects:[list | str] = "all",
- plot_bad_channels:bool = True): #TODO: do we want to add a "subjects" option here as well 
+ plot_bad_channels:bool = True,
+ do_photodiode:bool = True): #TODO: do we want to add a "subjects" option here as well 
  #or what do we do to do multiple subjects?
  # The current version I've added the idea is that we can either provide a list of multiple subject id's
  # or it can lookup all subjects in the raw folder with "all"?
@@ -23,5 +24,8 @@ def setup_argparser(description: str,
 
     if plot_bad_channels:
         parser.add_argument("--plot_bad_channels", default=True, help="If enabled saves plots of all channels as power spectral densities for identifying bad channels in mne report")
+
+    if do_photodiode:
+        parser.add_argument("--do_photodiode", default=True, help="If enabled determines delay between trigger and actual stimulus presentation on gabor patches.")
 
     return parser

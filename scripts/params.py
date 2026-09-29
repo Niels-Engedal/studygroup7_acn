@@ -26,6 +26,21 @@ EPOCHS_TMIN = -0.2
 EPOCHS_TMAX = 0.7
 BASELINE = (None, 0) # from tmin to time of stimulation
 DOWNSAMPLE_RATE = 250
+EVENTS_MIN_DURATION = 0.002
+
+EVENT_IDS = {
+    'stimulus_0':          1,
+    'stimulus_1':          3,
+    'mask':                4,
+    'response_stimulus_0': 6,
+    'response_stimulus_1': 8,
+    'response_PAS_1':      10,
+    'response_PAS_2':      12,
+    'response_PAS_3':      14,
+    'response_PAS_4':      16,
+    'response_auto':       32,
+    'response_PAS_auto':   64
+}
 
 # ICA
 N_ICA_COMPONENTS = 0.99
@@ -92,6 +107,7 @@ fnames.add('sub_behav_result_clean', '{behav_results_per_subject}/{subject}_clea
 fnames.add('sub_filtered', '{meg_results_per_subject}/{subject}_filtered_{l_freq}_{h_freq}_{method}.fif')
 fnames.add('sub_ica', '{meg_results_per_subject}/{subject}_ica_{l_freq}_{h_freq}_{method}.fif')
 fnames.add('sub_filtered_ica', '{meg_results_per_subject}/{subject}_filtered_ica_{l_freq}_{h_freq}_{method}.fif')
+fnames.add('epochs', '{meg_results_per_subject}/{subject}_EPOCHS_{EPOCHS_TMIN}_{EPOCHS_TMAX}_{BASELINE}_{DOWNSAMPLE_RATE}.fif')
 
 
 # Summaries of behav
