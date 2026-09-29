@@ -23,12 +23,12 @@ if __name__ == "__main__":
     bem_file = fnames.bem_model(subject=subject)
     bem_sol_file = fnames.bem_sol(subject=subject)
     
-    # TODO: Make bem model
-    # TODO: write bem surfaces to disk
+    # TODO: Make bem model (https://mne.tools/stable/generated/mne.make_bem_model.html)
+    # TODO: write bem surfaces to disk (maybe this one in both places? https://mne.tools/stable/generated/mne.write_bem_surfaces.html#mne.write_bem_surfaces )
 
 
-    # TODO: Make bem solution
-    # TODO: write bem surfaces to disk
+    # TODO: Make bem solution (https://mne.tools/stable/generated/mne.make_bem_solution.html#mne.make_bem_solution)
+    # TODO: write bem surfaces to disk (maybe this one in both places? https://mne.tools/stable/generated/mne.write_bem_surfaces.html#mne.write_bem_surfaces )
 
     # TODO: Add to report
 

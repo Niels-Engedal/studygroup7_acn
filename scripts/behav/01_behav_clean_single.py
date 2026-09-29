@@ -99,4 +99,7 @@ if __name__ == "__main__":
     # Calc Summary
     summaries = calc_summary_statistics(df, subject)
 
+    # TODO: Add plots
+    # TODO: Add report
+    # TODO: 
 
