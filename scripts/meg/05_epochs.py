@@ -28,7 +28,6 @@ if __name__ == "__main__":
     # Load the ICA preprocessed data
     # ------------------------------------------------------------------
     # Define path
-    # TODO: SHOULD BE
     raw_ica_path = fnames.sub_filtered_ica(subject=subject, l_freq=L_FREQ, h_freq=H_FREQ, method=FILT_METHOD)
     
     # Load the data
@@ -73,7 +72,7 @@ if __name__ == "__main__":
     print("[05_epochs.py] - Adding event plot to report")
     report.add_figure(
         mne.viz.plot_events(events, event_id=event_id, first_samp=raw_ica.first_samp),
-        title="Events after update_event_id"
+        title="Events after update_event_id (samples)"
     )
 
     print("[05_epochs.py] - Create epochs")
