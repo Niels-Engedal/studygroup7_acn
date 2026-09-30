@@ -75,6 +75,9 @@ fnames.add('sub_behav', '{behav}/{subject}_experiment_data.csv')
 
 fnames.add('freesurfer','{root}/freesurfer')
 fnames.add('sub_freesurfer', '{freesurfer}/{subject}')
+
+# Trans
+fnames.add('head_mri_t', '{subjects_dir}/trans/{subject}_head_mri-trans.fif')
 # --------------------------- END OF DATA IN ----------------------------
 
 
