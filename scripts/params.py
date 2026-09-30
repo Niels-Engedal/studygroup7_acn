@@ -73,11 +73,11 @@ fnames.add('behav', '{root}/behav')
 # predefine path to raw file of one subject with placeholders for subject name and date!
 fnames.add('sub_behav', '{behav}/{subject}_experiment_data.csv')
 
-fnames.add('freesurfer','{root}/freesurfer')
+fnames.add('freesurfer','{root}/freesurfer') #subject_dir in Lauras code
 fnames.add('sub_freesurfer', '{freesurfer}/{subject}')
 
 # Trans
-fnames.add('head_mri_t', '{subjects_dir}/trans/{subject}_head_mri-trans.fif')
+fnames.add('head_mri_t', '{freesurfer}/trans/{subject}_head_mri-trans.fif')
 # --------------------------- END OF DATA IN ----------------------------
 
 
