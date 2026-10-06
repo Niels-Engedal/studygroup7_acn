@@ -1,5 +1,8 @@
 """
 """
+import sys 
+sys.path.append("..")
+
 import mne
 from params import fnames, SRC_SPACING, VOL_SPACING, DATES
 from utils.argparser import setup_argparser
