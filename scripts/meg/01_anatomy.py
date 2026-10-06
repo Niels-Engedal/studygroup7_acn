@@ -1,16 +1,12 @@
 import mne
 from pathlib import Path
 
+import sys 
+sys.path.append("..")
 
 from params import SRC_SPACING, VOL_SPACING, SUBJECT_TO, fnames
 from utils.argparser import setup_argparser
 from utils.logger import setup_report, save_report
-
-# HINT FOR params.py
-#SRC_SPACING = "oct6"
-#VOL_SPACING = 10 #mm
-#SUBJECT_TO = "fsaverage"
-
 
 if __name__ == "__main__":
     parser = setup_argparser(description="Set up BEM and source spaces for a given subject", subject=True)
@@ -30,9 +26,9 @@ if __name__ == "__main__":
     bem_sol_file = fnames.bem_sol(subject=subject)
     
     try:
-        model = mne.make_bem_model(subject, subjects_dir=fnames.subjects_dir)
+        model = mne.make_bem_model(subject, subjects_dir=fnames.freesurfer)
     except(RuntimeError):
-        model = mne.make_bem_model(subject, subjects_dir=fnames.subjects_dir, conductivity=(0.3,))
+        model = mne.make_bem_model(subject, subjects_dir=fnames.freesurfer, conductivity=(0.3,))
     
     bem_file.parent.mkdir(parents=True, exist_ok=True)
 
@@ -41,25 +37,20 @@ if __name__ == "__main__":
     bem_sol = mne.make_bem_solution(model, verbose=None)
     mne.write_bem_solution(bem_sol_file, bem_sol, overwrite=True, verbose=None)
 
-    report.add_bem(subject=subject, title="BEM surfaces", subjects_dir=fnames.subjects_dir, replace=True)
+    report.add_bem(subject=subject, title="BEM surfaces", subjects_dir=fnames.freesurfer, replace=True)
 
     # ------------------------------------------------------------------
     # Set up source space
     # ------------------------------------------------------------------
-
-    # HINT for params.py
-    # fnames.add('src_surface', '{fwd_sub}/{subject}_surface-spacing-{surf_spacing}-src.fif')
-    # fnames.add('src_volume', '{fwd_sub}/{subject}_volume-spacing-{vol_spacing}mm-src.fif')
-    # fnames.add('src_combined', '{fwd_sub}/{subject}_combined-surface-spacing-{surf_spacing}-volume-spacing-{vol_spacing}mm-src.fif')
     
     # surface
     src_surf_path = fnames.src_surface(subject=subject, surf_spacing=SRC_SPACING)
-    src_surf = mne.setup_source_space(subject, spacing=SRC_SPACING, subjects_dir=fnames.subjects_dir)
+    src_surf = mne.setup_source_space(subject, spacing=SRC_SPACING, subjects_dir=fnames.freesurfer)
     mne.write_source_spaces(src_surf_path, src_surf, overwrite=True)
 
     # volume source space
     src_vol_path = fnames.src_volume(subject=subject, vol_spacing=VOL_SPACING)
-    src_vol = mne.setup_volume_source_space(subject, subjects_dir=fnames.subjects_dir, pos=VOL_SPACING, bem=bem_sol)
+    src_vol = mne.setup_volume_source_space(subject, subjects_dir=fnames.freesurfer, pos=VOL_SPACING, bem=bem_sol)
     mne.write_source_spaces(src_vol_path, src_vol, overwrite=True)
 
     # combined surface and volume source space 
@@ -95,7 +86,7 @@ if __name__ == "__main__":
                 subject_from=subject,
                 subject_to=SUBJECT_TO,
                 src_to=src_to,
-                subjects_dir=fnames.subjects_dir,
+                subjects_dir=fnames.freesurfer,
                 verbose=False,
             )
 

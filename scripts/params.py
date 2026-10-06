@@ -63,7 +63,7 @@ ICA_DECIM = 10
 # ------------------------------------------------------------------
 SRC_SPACING = "oct6"
 VOL_SPACING = 10
-
+SUBJECT_TO = "fsaverage"
 
 # ------------------------------------------------------------------
 # PATHS
@@ -88,7 +88,29 @@ fnames.add('sub_freesurfer', '{freesurfer}/{subject}')
 
 # Trans
 fnames.add('head_mri_t', '{freesurfer}/trans/{subject}_head_mri-trans.fif')
+
 # --------------------------- END OF DATA IN ----------------------------
+
+
+# --------------------------- START OF SOURCE MODELLING -----------------
+fnames.add('fwd', '{group7_root}/fwd')
+fnames.add('fwd_sub', '{fwd}/{subject}')
+fnames.add('morph', '{fwd_sub}/{subject}_{src_info}_to_{subject_to}-morph.h5')
+
+# bem
+fnames.add('bem_model', '{fwd_sub}/{subject}_bem.fif')
+fnames.add('bem_sol', '{fwd_sub}/{subject}_bem_solution.fif')
+
+fnames.add('src_surface', '{fwd_sub}/{subject}_surface-spacing-{surf_spacing}-src.fif')
+fnames.add('src_volume', '{fwd_sub}/{subject}_volume-spacing-{vol_spacing}mm-src.fif')
+fnames.add('src_combined', '{fwd_sub}/{subject}_combined-surface-spacing-{surf_spacing}-volume-spacing-{vol_spacing}mm-src.fif')
+
+# --------------------------- END OF SOURCE MODELLING -------------------
+
+# --------------------------- START OF FORWARD MODELLING ----------------
+fnames.add('forward_model', '{fwd_sub}/{subject}_{src_info}-fwd.fif')
+
+# --------------------------- END OF FORWARD MODELLING ------------------
 
 
 # --------------------------- START REPO ---------------------------
