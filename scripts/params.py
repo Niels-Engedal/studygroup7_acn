@@ -65,10 +65,16 @@ SRC_SPACING = "oct6"
 VOL_SPACING = 10
 SUBJECT_TO = "fsaverage"
 
+src_info = {
+    'surface':  f"surface-spacing-{SRC_SPACING}",
+    'volume':   f"volume-spacing-{VOL_SPACING}mm",
+    'combined': f"combined-surface-spacing-{SRC_SPACING}-volume-spacing-{VOL_SPACING}mm"
+}
+
 # ------------------------------------------------------------------
 # MNE
 # ------------------------------------------------------------------
-MINIMUM_NORM_METHOD = ""
+MINIMUM_NORM_METHOD = "MNE"
 
 
 # ------------------------------------------------------------------
@@ -83,6 +89,7 @@ fnames.add('root', '/work')
 # -------------------------- START OF DATA IN! ---------------------------
 fnames.add('raw', '{root}/raw')
 fnames.add('sub_raw', '{raw}/{subject}/{date}/workshop_2026_raw.fif')
+
 # behavioral data
 # based on the previously defined 'root' we can now define the raw and subjects_dir
 fnames.add('behav', '{root}/behav')

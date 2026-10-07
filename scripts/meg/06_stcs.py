@@ -5,7 +5,7 @@ import pickle
 import sys 
 sys.path.append("..")
 
-from params import SRC_SPACING, VOL_SPACING, EPOCHS_TMIN, EPOCHS_TMAX, BASELINE, DOWNSAMPLE_RATE, L_FREQ, H_FREQ, FILT_METHOD, SUBJECT_TO, MINIMUM_NORM_METHOD, fnames
+from params import SRC_SPACING, VOL_SPACING, EPOCHS_TMIN, EPOCHS_TMAX, BASELINE, DOWNSAMPLE_RATE, SUBJECT_TO, MINIMUM_NORM_METHOD, src_info, fnames
 from utils.argparser import setup_argparser
 from utils.logger import setup_report, save_report
 
@@ -20,9 +20,10 @@ if __name__ == "__main__":
     # Prepare to load all the needed elements
     # ------------------------------------------------------------------
 
-    src_path = fnames.src_combined(subject=subject, surf_spacing=SRC_SPACING, vol_spacing=VOL_SPACING)
-    fwd_path = fnames.forward_model(subject=subject, src_info=src_info)
-    morph_path = fnames.morph(subject=subject, src_info=src_info, subject_to=SUBJECT_TO)
+
+    src_path = fnames.src_surface(subject=subject, surf_spacing=SRC_SPACING)
+    fwd_path = fnames.forward_model(subject=subject, src_info=src_info["surface"])
+    morph_path = fnames.morph(subject=subject, src_info=src_info["surface"], subject_to=SUBJECT_TO)
     epochs_path = fnames.epochs(subject=subject, EPOCHS_TMIN=EPOCHS_TMIN, EPOCHS_TMAX=EPOCHS_TMAX, BASELINE=BASELINE, DOWNSAMPLE_RATE=DOWNSAMPLE_RATE) 
     
     # ------------------------------------------------------------------
@@ -43,7 +44,7 @@ if __name__ == "__main__":
     noise_cov = mne.compute_covariance(inst=epochs, tmin=None, tmax=0)
     noise_cov.plot(epochs.info)
     report.add_covariance(
-        cov=noise_cov, info=info, title="Noise Covariance", tags=("covariance",)
+        cov=noise_cov, info=epochs_path, title="Noise Covariance", tags=("covariance",)
     )
 
     # ------------------------------------------------------------------
@@ -60,7 +61,7 @@ if __name__ == "__main__":
     # Get source time courses
     # ------------------------------------------------------------------ 
     stcs = mne.minimum_norm.apply_inverse_epochs(
-        epochs, inv,
+        epochs, inverse_operator,
         method=MINIMUM_NORM_METHOD,
         lambda2=1.0 / 9.0
     )
