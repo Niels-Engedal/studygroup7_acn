@@ -65,6 +65,7 @@ SRC_SPACING = "oct6"
 VOL_SPACING = 10
 SUBJECT_TO = "fsaverage"
 
+# Apply to froward model depending on the type of source reconstruction
 src_info = {
     'surface':  f"surface-spacing-{SRC_SPACING}",
     'volume':   f"volume-spacing-{VOL_SPACING}mm",
