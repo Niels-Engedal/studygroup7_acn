@@ -3,12 +3,15 @@ import sys
 sys.path.append("..") # Adds the scripts/ directory to the path
 
 # subprocess used for allowing main.py to run each script
-import subprocess
+from utils.logger import run_and_log
 
 # timer for how long it took each step to run
 import time
 
-from params import PIPELINE_STEPS
+# for logging timestamps
+from datetime import datetime
+
+from params import PIPELINE_STEPS, fnames
 
 from utils.argparser import setup_argparser
 
@@ -43,16 +46,18 @@ def main():
             print("=========================================================================")
             print() # new line
 
-            # subprocess
-            # since it's run from the same dir it is literally just the name of the file.
-            # we might want to have some different handling if we ever run scripts outside the "scripts/MEG/" directory
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            log_path = fnames.log_path(subject=subject, step=step, timestamp=timestamp)
 
-            subprocess.run(
+            # custom subprocess + write to log-file implementation (you can only see content in the logfile after step is complete btw)
+            run_and_log(
                 [sys.executable, # makes it run with the same python interpreter as main is running = good for virtual envs
+                "-u", # makes it send output of command to terminal immediately instead of buffering it. (idk if this impacts performance a lot?)
                 f"{PIPELINE_STEPS[step]}",
                 "--subject", # split into two as that's how argument parsing works with subprocess
                 f"{subject}"], # #2 here + we only think about the --subject argument as all the others will be defaults from params.py
-                check=True) # makes the subprocess stop if something fails instead of just ignoring it
+                log_path,
+                )
             
             # when finished get the end time
             end_time = time.time()

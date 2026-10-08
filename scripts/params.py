@@ -188,4 +188,7 @@ PIPELINE_STEPS = {
     # add more here when finished
 }
 
+fnames.add('logs_dir', '{results}/logs')
+fnames.add('log_path', '{logs_dir}/{subject}/{subject}_step_{step}_{timestamp}.txt')
+
 # --------------------------- END OF PIPELINE CONFIG ---------------------------
