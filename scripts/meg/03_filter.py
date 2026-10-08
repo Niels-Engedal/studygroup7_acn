@@ -8,8 +8,12 @@ from utils.argparser import setup_argparser
 from utils.logger import setup_report, save_report
 
 
-if __name__ == "__main__": # TODO: Doesn't this need to be "__03_filter__" or am I misremembering?
-    parser = setup_argparser(description="Apply filter to raw data", subject=True)
+if __name__ == "__main__":
+    parser = setup_argparser(
+        description="Apply filter to raw data",
+        subject=True,
+        plot_bad_channels=True, # we explicitly set plot_bad_channels to True for this one "opt in"
+        )
     args = parser.parse_args()
     subject = args.subject
     plot_bad_channels = args.plot_bad_channels
@@ -35,7 +39,7 @@ if __name__ == "__main__": # TODO: Doesn't this need to be "__03_filter__" or am
     # read in the data
     raw = mne.io.read_raw_fif(raw_path, preload=True)
 
-    # TODO: add the bad channels to the raw info
+    # add the bad channels to the raw info
     raw.info["bads"] = bad_chs_sub
 
     # ------------------------------------------------------------------
@@ -57,6 +61,7 @@ if __name__ == "__main__": # TODO: Doesn't this need to be "__03_filter__" or am
     # ------------------------------------------------------------------
     # Apply standard bandpass filter
     # ------------------------------------------------------------------
+    print(f"[03_filter.py]: Creating filtered data for standard bandpass filter\n")
     raw_filtered = raw.copy()
     raw_filtered.filter(L_FREQ, H_FREQ, method=FILT_METHOD)
 
@@ -78,6 +83,7 @@ if __name__ == "__main__": # TODO: Doesn't this need to be "__03_filter__" or am
     # ------------------------------------------------------------------
     # Filter for ICA (higher high-pass cutoff, to remove slow drifts that can interfere with ICA
     # ------------------------------------------------------------------
+    print(f"[03_filter.py]: Creating filtered data for ICA\n")
     raw_ica = raw.copy()
     
     # filter the data between ICA_L_FREQ and H_FREQ

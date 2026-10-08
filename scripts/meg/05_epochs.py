@@ -14,7 +14,11 @@ import pandas as pd
 
 
 if __name__ == "__main__":
-    parser = setup_argparser(description="Epoch the data", subject=True)
+    parser = setup_argparser(
+        description="Epoch the data",
+        subject=True,
+        do_photodiode=True, # explicitly opt into this one
+        )
     args = parser.parse_args()
     subject = args.subject
     do_photodiode = args.do_photodiode

@@ -88,6 +88,7 @@ if __name__ == "__main__":
     # ------------------------------------------------------------------
     # add the ICA components to the report and save it
     # ------------------------------------------------------------------
+    # this part adds lots and lots and lots of components for some subjects, idk if we really want to inspect all of those? 
     report.add_ica(
         ica, title="ICA", inst=raw_filtered, 
         ecg_evoked=ecg_epochs.average(), ecg_scores=ecg_scores, 
