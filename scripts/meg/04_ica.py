@@ -33,6 +33,8 @@ if __name__ == "__main__":
     # Fit ICA to the data
     # ------------------------------------------------------------------
 
+    # TODO: we have no clear warning in the code or in the report whether it converged or not. 
+        # It didn't for subject 0180 with default settings on 08/10/2026 ~13:30
     ica = mne.preprocessing.ICA(n_components=N_ICA_COMPONENTS, random_state=RANDOM_STATE, method=ICA_METHOD)
     ica.fit(raw_ica, decim=ICA_DECIM)
 
@@ -79,18 +81,31 @@ if __name__ == "__main__":
     # ------------------------------------------------------------------
     # Load the data with a LESS high high-pass cutoff
     # ------------------------------------------------------------------
-    # TODO: use fnames to define the path to the. Remember to use l_freq=L_FREQ instead of ICA_L_FREQ
+    # Specify the path for the subject and the correct parameters used to generate the filtered data
     raw_filtered_path = fnames.sub_filtered(subject=subject, l_freq=L_FREQ, h_freq=H_FREQ, method=FILT_METHOD)
 
-    # TODO: load it. 
+    # load the data
     raw_filtered = mne.io.read_raw(raw_filtered_path, preload=True)
 
     # ------------------------------------------------------------------
     # add the ICA components to the report and save it
     # ------------------------------------------------------------------
     # this part adds lots and lots and lots of components for some subjects, idk if we really want to inspect all of those? 
+    # therefore we split into two:
+
+    # Overview of all components
     report.add_ica(
-        ica, title="ICA", inst=raw_filtered, 
+        ica,
+        title="ICA component overview",
+        inst=None,
+        picks=None,
+        replace=True
+    )
+
+    # Detailed view of the excluded ICA components
+    report.add_ica(
+        ica, title="Rejected ICA components", inst=raw_filtered, 
+        picks=ica.exclude, # only see the ones we exclude
         ecg_evoked=ecg_epochs.average(), ecg_scores=ecg_scores, 
         eog_evoked=eog_epochs.average(), eog_scores=eog_scores,
         replace=True
@@ -108,7 +123,7 @@ if __name__ == "__main__":
     # ------------------------------------------------------------------
     # Add the ICA cleaned raw data to the report
     # ------------------------------------------------------------------
-    # TODO: Add the ICA cleaned raw data to the report. Hint: have a look at the 03_filter.py file and make sure to provide a informative title
+    # adding it to the report
     report.add_raw(
         raw_filtered_ica, 
         title=f"Filtered data ({L_FREQ}-{H_FREQ} Hz) after ICA cleaning", 

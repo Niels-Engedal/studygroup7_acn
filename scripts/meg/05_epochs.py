@@ -113,7 +113,7 @@ if __name__ == "__main__":
 
         photodiode_events = np.array([photodiode_trigs, [0]*len(photodiode_trigs), [1]*len(photodiode_trigs)]).T
         
-        #TODO: plot if we want it or figure out how to save plot and add it to report
+        
         print("[05_epochs.py] - Plotting photodiode events before correction")
         plot_before_correction = raw_ica.plot(picks="MISC002", events=photodiode_events, start=230, duration=10);
         report.add_figure(plot_before_correction, title="Plot before photodiode correction", replace=True)
@@ -138,7 +138,7 @@ if __name__ == "__main__":
 
         events[:, 0] = events[:, 0] + 36 # adding 36 as it is the mode
 
-        # TODO: plot if we want it and figure out how to save it and add to report
+        
         print("[05_epochs.py] - Plotting photodiode events after correction")
         plot_after_correction = raw_ica.plot(picks="MISC002", events=events, start=230, duration=5, event_id=event_id);
         report.add_figure(plot_after_correction, title="Plot after photodiode correction", replace=True)

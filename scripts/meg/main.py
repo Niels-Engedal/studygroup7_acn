@@ -40,7 +40,9 @@ def main():
             print()  # new line
             print("=========================================================================")
             print(f"[main.py]: ({subject}) - Running step: {step} - {PIPELINE_STEPS[step]}\n")
-            
+            print("=========================================================================")
+            print() # new line
+
             # subprocess
             # since it's run from the same dir it is literally just the name of the file.
             # we might want to have some different handling if we ever run scripts outside the "scripts/MEG/" directory
@@ -60,6 +62,8 @@ def main():
             hours, rest = divmod(duration, 3600)
             minutes, seconds = divmod(rest, 60)
 
+            print() # new line
+            print("=========================================================================")
             print(f"[main.py]: ({subject}) - Finished running step: {step} - {PIPELINE_STEPS[step]}")
             print(f"[main.py]: in {(hours)} Hours, {minutes} Minutes and {seconds:.2f} Seconds.")
             print("=========================================================================")
