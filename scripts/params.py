@@ -177,12 +177,14 @@ fnames.add('stcs_report', '{reports}/{subject}/{subject}_stcs_report.h5')
 
 # --------------------------- START OF PIPELINE CONFIG ---------------------------
 PIPELINE_STEPS = {
-    1: "01_anatomy.py",
-    2: "02_forward.py",
-    3: "03_filter.py",
-    4: "04_ica.py",
-    5: "05_epochs.py",
-    6: "06_stcs.py",
+    1: "99_dev_test_script.py",
+    2: "100_dev_test_script.py",
+    #1: "01_anatomy.py",
+    #2: "02_forward.py",
+    #3: "03_filter.py",
+    #4: "04_ica.py",
+    #5: "05_epochs.py",
+    #6: "06_stcs.py",
     # add more here when finished
 }
 

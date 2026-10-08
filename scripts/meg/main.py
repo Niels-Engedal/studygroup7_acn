@@ -2,6 +2,12 @@
 import sys
 sys.path.append("..") # Adds the scripts/ directory to the path
 
+# subprocess used for allowing main.py to run each script
+import subprocess
+
+# timer for how long it took each step to run
+import time
+
 from params import PIPELINE_STEPS
 
 from utils.argparser import setup_argparser
@@ -32,8 +38,20 @@ def main():
         )
 
     for step in range(start_with_step, stop_after_step+1):
-        print(f"Step is {step}: {PIPELINE_STEPS[step]}")
+        start_time = time.time()
+        print(f"[main.py]: Running step: {step} - {PIPELINE_STEPS[step]}\n")
+        
 
+        # subprocess
+            # since it's run from the same dir it is literally just the name of the file right?
+        subprocess.run(["python", f"{PIPELINE_STEPS[step]}"])
+        end_time = time.time()
+        duration = end_time - start_time
+        # converting to easily readable timeformat
+        hours, rest = divmod(duration, 3600)
+        minutes, seconds = divmod(rest, 60)
+        print(f"[main.py]: Finished running step: {step} - {PIPELINE_STEPS[step]}")
+        print(f"[main.py]: in {(hours)} Hours, {minutes} Minutes and {seconds:.2f} Seconds.")
 
     return
 
