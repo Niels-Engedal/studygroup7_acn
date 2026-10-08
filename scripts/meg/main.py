@@ -39,7 +39,7 @@ def main():
             start_time = time.time()
             print()  # new line
             print("=========================================================================")
-            print(f"[main.py]: ({subject}) - Running step: {step} - {PIPELINE_STEPS[step]}\n")
+            print(f"[main.py]: ({subject}) - Running step: {step} - {PIPELINE_STEPS[step]}")
             print("=========================================================================")
             print() # new line
 
