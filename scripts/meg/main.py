@@ -14,45 +14,56 @@ from utils.argparser import setup_argparser
 
 def main():
     parser = setup_argparser(
-        description="Epoch the data",
-        subject=True,
-        # subjects = True, # enable this when we get to multi subjects
+        description="Main orchestration layer",
+        subject = False, # we don't want a single subject here, those would be passed like this: python main.py --subjects 0190
+        subjects = True, # we only pass "--subjects" but you can just do --subjects 0190 for only one or --subjects 0188 0189 0190 for just those three or don't include it and it takes them all
         pipeline_steps=True
         )
     args = parser.parse_args(
     )
-    subject = args.subject
-    #subjects = args.subjects
+    subjects = args.subjects
 
-    # Then I think we should make argparser have a "start_with_step" parameter, which main will use to call the shots?
-        # like: 
-        # if start_with_step == 1 it runs 01_anatomy
-        # and then it should stop at 'stopAfterStep'
+
         # thus if stop_after_step == 3 it runs 01, 02 and 03, but not 04
     start_with_step = args.start_with_step
-    stop_after_step = args.stop_after_step # is by default 0, so how do we make it run all steps?
+    stop_after_step = args.stop_after_step
 
     if start_with_step > stop_after_step:
         parser.error(
             "--start_with_step cannot be greater than --stop_after_step"
         )
 
-    for step in range(start_with_step, stop_after_step+1):
-        start_time = time.time()
-        print(f"[main.py]: Running step: {step} - {PIPELINE_STEPS[step]}\n")
-        
+    
+    for subject in subjects:
+        for step in range(start_with_step, stop_after_step+1):
+            start_time = time.time()
+            print()  # new line
+            print("=========================================================================")
+            print(f"[main.py]: ({subject}) - Running step: {step} - {PIPELINE_STEPS[step]}\n")
+            
+            # subprocess
+            # since it's run from the same dir it is literally just the name of the file.
+            # we might want to have some different handling if we ever run scripts outside the "scripts/MEG/" directory
 
-        # subprocess
-            # since it's run from the same dir it is literally just the name of the file right?
-        subprocess.run(["python", f"{PIPELINE_STEPS[step]}"])
-        end_time = time.time()
-        duration = end_time - start_time
-        # converting to easily readable timeformat
-        hours, rest = divmod(duration, 3600)
-        minutes, seconds = divmod(rest, 60)
-        print(f"[main.py]: Finished running step: {step} - {PIPELINE_STEPS[step]}")
-        print(f"[main.py]: in {(hours)} Hours, {minutes} Minutes and {seconds:.2f} Seconds.")
+            subprocess.run(
+                [sys.executable, # makes it run with the same python interpreter as main is running = good for virtual envs
+                f"{PIPELINE_STEPS[step]}",
+                "--subject", # split into two as that's how argument parsing works with subprocess
+                f"{subject}"], # #2 here + we only think about the --subject argument as all the others will be defaults from params.py
+                check=True) # makes the subprocess stop if something fails instead of just ignoring it
+            
+            # when finished get the end time
+            end_time = time.time()
+            duration = end_time - start_time
 
+            # converting to easily readable timeformat
+            hours, rest = divmod(duration, 3600)
+            minutes, seconds = divmod(rest, 60)
+
+            print(f"[main.py]: ({subject}) - Finished running step: {step} - {PIPELINE_STEPS[step]}")
+            print(f"[main.py]: in {(hours)} Hours, {minutes} Minutes and {seconds:.2f} Seconds.")
+            print("=========================================================================")
+            print()  # new line
     return
 
 if __name__ == "__main__":
