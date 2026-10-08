@@ -184,7 +184,7 @@ PIPELINE_STEPS = {
     3: "03_filter.py",
     4: "04_ica.py",
     5: "05_epochs.py",
-    #6: "06_stcs.py",
+    6: "06_stcs.py",
     # add more here when finished
 }
 
