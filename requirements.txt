@@ -7,3 +7,4 @@ scikit-learn
 ipympl
 h5io
 nibabel
+dipy==1.12.1
