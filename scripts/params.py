@@ -53,10 +53,11 @@ EVENT_IDS = {
 }
 
 # ICA
-N_ICA_COMPONENTS = 0.99
+N_ICA_COMPONENTS = 20
 ICA_METHOD = "fastica"
 RANDOM_STATE = 42
 ICA_DECIM = 10
+MAX_ICA_ITER = 2000
 
 # ------------------------------------------------------------------
 # SOURCE MODELLING

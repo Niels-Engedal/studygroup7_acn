@@ -4,7 +4,7 @@ from mne.preprocessing import ICA, create_ecg_epochs, create_eog_epochs
 import sys 
 sys.path.append("..")
 
-from params import fnames, L_FREQ, H_FREQ, ICA_L_FREQ, FILT_METHOD, N_ICA_COMPONENTS, ICA_METHOD, RANDOM_STATE, ICA_DECIM
+from params import fnames, L_FREQ, H_FREQ, ICA_L_FREQ, FILT_METHOD, N_ICA_COMPONENTS, ICA_METHOD, RANDOM_STATE, ICA_DECIM, MAX_ICA_ITER
 from utils.argparser import setup_argparser
 from utils.logger import setup_report, save_report
 
