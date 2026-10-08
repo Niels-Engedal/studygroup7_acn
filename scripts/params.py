@@ -174,6 +174,7 @@ fnames.add('anatomy_report', '{reports}/{subject}/{subject}_anatomy_report.h5')
 fnames.add('preproc_report', '{reports}/{subject}/{subject}_preproc_report.h5')
 fnames.add('stcs_report', '{reports}/{subject}/{subject}_stcs_report.h5')
 # --------------------------- END OF RESULTS ---------------------------
+
 # --------------------------- START OF PIPELINE CONFIG ---------------------------
 PIPELINE_STEPS = {
     1: "01_anatomy.py",
@@ -181,6 +182,7 @@ PIPELINE_STEPS = {
     3: "03_filter.py",
     4: "04_ica.py",
     5: "05_epochs.py",
+    6: "06_stcs.py",
     # add more here when finished
 }
 
