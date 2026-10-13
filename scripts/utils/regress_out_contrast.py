@@ -1,6 +1,7 @@
 # Credit: Laura Bock Paulsen - https://github.com/ualsbombe/2026_advanced_cognitive_neuroscience/tree/main
 
 from sklearn.base import BaseEstimator, TransformerMixin
+import numpy as np
 
 class RegressOutContrast(BaseEstimator, TransformerMixin):
 

@@ -1,7 +1,7 @@
 from pathlib import Path
 from utils.fnames import FileNames
 from sklearn.linear_model import LogisticRegression
-from sklearn.svm import SVC
+from sklearn.svm import LinearSVC
 
 # ------------------------------------------------------------------
 # PREPROCESSING PARAMETERS
@@ -81,6 +81,9 @@ MINIMUM_NORM_METHOD = "MNE"
 # ------------------------------------------------------------------
 # DECODING
 # ------------------------------------------------------------------
+DECODING_N_JOBS = 5 # configures parallelization
+DECODING_VERBOSE = 1 # 0 = off, 1 = on
+
 TIME_WINDOWS = {
     "VAN": (0.132, 0.320), # as per LAU's paper
     "P3a": (0.324, 0.512), # as per LAU's paper
@@ -97,31 +100,34 @@ FEATURE_REPRESENTATIONS = {
 # LAU uses L1-regularization = sparse weighting
 CLASSIFIERS = {
     "Logistic Regression": LogisticRegression(
-        penalty="l1",
+        l1_ratio=1,
         solver="saga",
         C=1.0,
-        max_iter=5000,
+        max_iter=10000,
         class_weight="balanced",
         random_state=99,
     ),
 
-    "Linear SVM": SVC(
-        kernel="linear",
+    "Linear SVC": LinearSVC(
+        penalty='l1',
+        dual=False,
+        max_iter=10000,
         C=1.0,
         class_weight="balanced",
         random_state=99,
     ),
 
-    "RBF SVM": SVC(
-        kernel="rbf",
-        C=1.0,
-        gamma="scale",
-        class_weight="balanced",
-        random_state=99,
-    ),
+    #"RBF SVM": SVC(
+    #    kernel="rbf",
+    #    solver="adam",
+    #    C=1.0,
+    #    gamma="scale",
+    #    class_weight="balanced",
+    #    random_state=99,
+    #),
 }
 
-N_CV = 10
+N_CV = 5
 CV_SCORING_METHOD = "balanced_accuracy"
 
 # ------------------------------------------------------------------
@@ -207,6 +213,11 @@ fnames.add('sub_ica', '{meg_results_per_subject}/{subject}_ica_{l_freq}_{h_freq}
 fnames.add('sub_filtered_ica', '{meg_results_per_subject}/{subject}_filtered_ica_{l_freq}_{h_freq}_{method}.fif')
 fnames.add('epochs', '{meg_results_per_subject}/{subject}_EPOCHS_{EPOCHS_TMIN}_{EPOCHS_TMAX}_{BASELINE}_{DOWNSAMPLE_RATE}.fif')
 
+# Decoding
+fnames.add(
+    "decoding_results",
+    "{meg_results_per_subject}/decoding/{subject}_decoding_results.joblib"
+)
 
 # Summaries of behav
 fnames.add(
@@ -219,6 +230,7 @@ fnames.add('reports', '{results}/reports')
 fnames.add('anatomy_report', '{reports}/{subject}/{subject}_anatomy_report.h5')
 fnames.add('preproc_report', '{reports}/{subject}/{subject}_preproc_report.h5')
 fnames.add('stcs_report', '{reports}/{subject}/{subject}_stcs_report.h5')
+fnames.add('decoding_report', '{reports}/{subject}/{subject}_decoding_report.h5')
 # --------------------------- END OF RESULTS ---------------------------
 
 # --------------------------- START OF PIPELINE CONFIG ---------------------------
@@ -231,6 +243,7 @@ PIPELINE_STEPS = {
     4: "04_ica.py",
     5: "05_epochs.py",
     6: "06_stcs.py",
+    7: "07_decoding.py"
     # add more here when finished
 }
 

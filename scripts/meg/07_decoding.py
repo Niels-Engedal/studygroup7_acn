@@ -7,7 +7,7 @@ sys.path.append("..") # Adds the scripts/ directory to the path
 
 import mne
 
-from params import fnames, EPOCHS_TMIN, EPOCHS_TMAX, BASELINE, DOWNSAMPLE_RATE, N_CV, CLASSIFIERS, TIME_WINDOWS, FEATURE_REPRESENTATIONS, CV_SCORING_METHOD
+from params import fnames, EPOCHS_TMIN, EPOCHS_TMAX, BASELINE, DOWNSAMPLE_RATE, N_CV, CLASSIFIERS, TIME_WINDOWS, FEATURE_REPRESENTATIONS, CV_SCORING_METHOD, DECODING_N_JOBS, DECODING_VERBOSE
 from utils.argparser import setup_argparser
 from utils.logger import setup_report, save_report
 from utils.regress_out_contrast import RegressOutContrast
@@ -16,13 +16,16 @@ import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib as mpl
 from tqdm import tqdm
+from joblib import dump # to save model results
+from pathlib import Path
 import pickle as pkl
 
 from sklearn.linear_model import LogisticRegression
 from sklearn.svm import LinearSVC
-from sklearn.model_selection import cross_val_score, StratifiedKFold
+from sklearn.model_selection import StratifiedKFold, cross_validate
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
+from sklearn.metrics import ConfusionMatrixDisplay, classification_report
 
 
 if __name__ == "__main__":
@@ -33,8 +36,8 @@ if __name__ == "__main__":
     # ------------------------------------------------------------------
     # Open contrast report - we might eventually want it in a decoding report or preproc report idk
     # ------------------------------------------------------------------
-    report_path = fnames.regress_contrast_report(subject=subject)
-    report = setup_report(report_path, title=f"Regressing Contrast Out of Signal Report | {subject} ")
+    report_path = fnames.decoding_report(subject=subject)
+    report = setup_report(report_path, title=f"MEG Decoding Report| Subject {subject} ")
 
     # =======================================
     # LOAD AND PREPARE DATA (CAN BE EITHER EPOCHS OR STCS)
@@ -148,64 +151,258 @@ if __name__ == "__main__":
     # =======================================
     # CLASSIFICATION
     # =======================================
+    n_configs = (
+        len(CLASSIFIERS)
+        * len(TIME_WINDOWS)
+        * sum(FEATURE_REPRESENTATIONS.values())
+    )
 
-    # empty dict to hold all the scores from each classifier for each kfold
+    results_path = fnames.decoding_results(subject=subject)
+
+    # Ensure directory exists
+    Path(results_path).parent.mkdir(parents=True, exist_ok=True)
+
     scores = {}
+    predictions = {}
+    classification_reports = {}
 
-    # loop through all classifiers we want to test
-    for clf_name, clf in CLASSIFIERS.items():
+    with tqdm(
+        total=n_configs,
+        desc=f"Decoding {subject}",
+        unit="configuration"
+    ) as pbar:
 
-        # make a nested dictionary in the scores dictionary
-        scores[clf_name] = {}
+        for clf_name, clf in CLASSIFIERS.items():
 
-        # Lopp through each time window and all the ways we want to represent the data as features
-        for window_name, representations in window_data.items():
+            scores[clf_name] = {}
 
-            scores[clf_name][window_name] = {}
+            for window_name, representations in window_data.items():
 
-            for feature_name, X in representations.items():
+                scores[clf_name][window_name] = {}
 
-                # we don't have contrast as an actual feature, so the number of features is lower
-                n_features = X.shape[1] - 1
+                for feature_name, X in representations.items():
 
-                # establish the pipeline
-                pipeline = Pipeline(
-                    [
+                    # Show which configuration is running
+                    pbar.set_postfix_str(
+                        f"{clf_name} | {window_name} | {feature_name}"
+                    )
+
+                    # Number of neural features (excluding contrast)
+                    n_features = X.shape[1] - 1
+
+                    pipeline = Pipeline([
                         ("regress_out_contrast",
-                         RegressOutContrast(n_sensors = n_features)
-                        ),
+                        RegressOutContrast(n_sensors=n_features)),
                         ("scaler", StandardScaler()),
                         ("clf", clf)
-                    ]
-                )
+                    ])
 
-                # For the individual combination what are the scores?:
-                scores_cv = cross_val_score(
-                    pipeline,
-                    X,
-                    pas_score,
-                    cv=kfold,
-                    scoring=CV_SCORING_METHOD
-                )
+                    cv_results = cross_validate(
+                        pipeline,
+                        X,
+                        pas_score,
+                        cv=kfold,
+                        scoring=CV_SCORING_METHOD,
+                        return_estimator=True,
+                        return_indices=True,
+                        n_jobs=DECODING_N_JOBS,  # Parallel CV
+                        verbose=DECODING_VERBOSE, # If we need output inside the CV
+                        error_score="raise"
+                    )
 
-                # add that to the main dictionary for later comparison
-                scores[clf_name][window_name][feature_name] = scores_cv
+                    # Scores for each CV fold
+                    scores_cv = cv_results["test_score"]
 
-                print(
-                f"[07_decoding.py] {subject}: "
-                f"{clf_name} | {window_name} | {feature_name}: "
-                f"{scores_cv.mean():.3f} "
-                f"+/- {scores_cv.std():.3f}"
-                )
+                    # One out-of-fold prediction per trial
+                    y_pred = np.empty_like(pas_score)
+
+                    for model, test_idx in zip(
+                        cv_results["estimator"],
+                        cv_results["indices"]["test"]
+                    ):
+                        y_pred[test_idx] = model.predict(X[test_idx])
+
+                    # Save results in dictionaries
+                    scores[clf_name][window_name][feature_name] = scores_cv
+
+                    key = (clf_name, window_name, feature_name)
+                    predictions[key] = y_pred
+
+                    # Generate classification report
+                    clf_report = classification_report(
+                        pas_score,
+                        y_pred,
+                        labels=[1, 2, 3, 4],
+                        digits=3,
+                        zero_division=0
+                    )
+
+                    # Save classification report in dictionary
+                    classification_reports[key] = clf_report
+
+                    # Print results and classification report
+                    tqdm.write(
+                        f"\n[07_decoding.py] {subject}: "
+                        f"{clf_name} | {window_name} | {feature_name}\n"
+                        f"  Accuracy: {scores_cv.mean():.3f}\n"
+                        f"  Std: +/- {scores_cv.std():.3f}\n"
+                        f"  Mean fit time: {cv_results['fit_time'].mean():.1f}s\n"
+                        f"  Max fit time: {cv_results['fit_time'].max():.1f}s\n"
+                        f"\n{clf_report}"
+                    )
+
+                    # Save checkpoint to disk
+                    dump(
+                        {
+                            "scores": scores,
+                            "predictions": predictions,
+                            "classification_reports": classification_reports,
+                            "pas_score": pas_score,
+                            "cv_scoring_method": CV_SCORING_METHOD,
+                            "n_cv": N_CV,
+                        },
+                        results_path
+                    )
+
+                    del cv_results
+
+                    pbar.update(1)
 
     # =======================================
     # EVALUATION
     # =======================================
-    # Accessing all stuff we need is pretty much here then:
-        # All CV fold scores for logistic regression on VAN mean
-        # scores["Logistic Regression"]["VAN"]["mean"]
 
-        # Mean decoding accuracy for RBF SVM on P3a full
-        # scores["RBF SVM"]["P3a"]["full"].mean()
+    # ---------------------------------------
+    # 1. CONFUSION MATRICES AND CLASSIFICATION REPORTS
+    # ---------------------------------------
 
-    
+    for (clf_name, window_name, feature_name), y_pred in predictions.items():
+
+        title = f"{clf_name} | {window_name} | {feature_name}"
+
+        # CONFUSION MATRIX
+        fig, ax = plt.subplots(figsize=(6, 5))
+
+        ConfusionMatrixDisplay.from_predictions(
+            pas_score,
+            y_pred,
+            labels=[1, 2, 3, 4],
+            normalize="true",
+            cmap="Blues",
+            ax=ax
+        )
+
+        ax.set_title(title)
+        plt.tight_layout()
+
+        report.add_figure(
+            fig,
+            title=f"Confusion matrix | {title}"
+        )
+
+        plt.close(fig)
+
+        # CLASSIFICATION REPORT
+        clf_report = classification_reports[
+            (clf_name, window_name, feature_name)
+        ]
+
+        # Get cross-validation scores
+        scores_cv = scores[clf_name][window_name][feature_name]
+
+        # Add classification report to MNE report (it needs to be with the add_html functionality)
+        report.add_html(
+            html=f"""
+            <h3>{title}</h3>
+            <p>
+                Mean CV {CV_SCORING_METHOD}:
+                {scores_cv.mean():.3f} ± {scores_cv.std():.3f}
+            </p>
+            <pre>{clf_report}</pre>
+            """,
+            title=f"Classification report | {title}"
+        )
+
+
+    # ---------------------------------------
+    # 2. DECODING ACCURACY COMPARISON
+    # ---------------------------------------
+
+    # All window / feature combinations
+    configurations = [
+        (window_name, feature_name)
+        for window_name, representations in window_data.items()
+        for feature_name in representations
+    ]
+
+    classifier_names = list(CLASSIFIERS.keys())
+
+    x = np.arange(len(configurations))
+    bar_width = 0.8 / len(classifier_names)
+
+    fig, ax = plt.subplots(figsize=(11, 6), dpi=300)
+
+    for i, clf_name in enumerate(classifier_names):
+
+        means = [
+            scores[clf_name][window][feature].mean() * 100
+            for window, feature in configurations
+        ]
+
+        stds = [
+            scores[clf_name][window][feature].std() * 100
+            for window, feature in configurations
+        ]
+
+        positions = (
+            x + (i - (len(classifier_names) - 1) / 2) * bar_width
+        )
+
+        ax.bar(
+            positions,
+            means,
+            width=bar_width,
+            yerr=stds,
+            capsize=3,
+            label=clf_name
+        )
+
+    # Chance reference for balanced accuracy
+    if CV_SCORING_METHOD == "balanced_accuracy":
+        ax.axhline(
+            100 / len(classes),
+            color="grey",
+            linestyle="--",
+            label="Chance level"
+        )
+
+    ax.set_xticks(x)
+    ax.set_xticklabels([
+        f"{window}\n{feature}"
+        for window, feature in configurations
+    ])
+
+    ax.set_ylabel(f"{CV_SCORING_METHOD.replace('_', ' ').title()} (%)")
+    ax.set_xlabel("Time window and feature representation")
+    ax.set_title(f"Decoding accuracy comparison | Subject {subject}")
+    ax.set_ylim(0, 100)
+
+    ax.legend(frameon=False)
+
+    for spine in ["top", "right"]:
+        ax.spines[spine].set_visible(False)
+
+    plt.tight_layout()
+
+    report.add_figure(
+        fig,
+        title="Decoding accuracy across classifiers and representations"
+    )
+
+    plt.close(fig)
+
+
+    # ---------------------------------------
+    # 3. SAVE REPORT
+    # ---------------------------------------
+    save_report(report, report_path)
