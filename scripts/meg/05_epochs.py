@@ -177,6 +177,16 @@ if __name__ == "__main__":
         for epoch_type in ["target", "mask", "response", "PAS_rating"]
     ]
 
+    # add correct
+    behav_data_expanded["correct"] = [
+        target == response
+        for target, response in zip(
+            behav_data["target_type"],
+            behav_data["objective_response"]
+        )
+        for _ in range(4)
+    ]
+
     # We check if they now are actually the same length:
     assert len(epochs) == len(behav_data_expanded), f"Length of epochs ({len(epochs)}) does not match length of behavioral data ({len(behav_data_expanded)})"
 

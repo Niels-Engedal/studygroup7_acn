@@ -1,6 +1,7 @@
 from pathlib import Path
 from utils.fnames import FileNames
-
+from sklearn.linear_model import LogisticRegression
+from sklearn.svm import SVC
 
 # ------------------------------------------------------------------
 # PREPROCESSING PARAMETERS
@@ -26,8 +27,8 @@ DATES = {
 }
 
 ## Filtering
-L_FREQ = 0.1
-H_FREQ = 40
+L_FREQ = 0.1 # Lau has his at 0.5 Hz if I read it correctly!
+H_FREQ = 40 # Lau has his at 15 Hz if I read it correctly!
 ICA_L_FREQ = 1
 FILT_METHOD = "fir"
 
@@ -77,6 +78,51 @@ src_info = {
 # ------------------------------------------------------------------
 MINIMUM_NORM_METHOD = "MNE"
 
+# ------------------------------------------------------------------
+# DECODING
+# ------------------------------------------------------------------
+TIME_WINDOWS = {
+    "VAN": (0.132, 0.320), # as per LAU's paper
+    "P3a": (0.324, 0.512), # as per LAU's paper
+}
+
+# If you add more it needs to be updated in 07_decoding.py to know what to do
+FEATURE_REPRESENTATIONS = {
+    "full": True,
+    "mean": True,
+}
+
+# BALANCE_METHOD = "downsampling" # which is  # alternatives are: "upsampling" or (NOT IMPLEMTNED): "class_weighting"
+
+# LAU uses L1-regularization = sparse weighting
+CLASSIFIERS = {
+    "Logistic Regression": LogisticRegression(
+        penalty="l1",
+        solver="saga",
+        C=1.0,
+        max_iter=5000,
+        class_weight="balanced",
+        random_state=99,
+    ),
+
+    "Linear SVM": SVC(
+        kernel="linear",
+        C=1.0,
+        class_weight="balanced",
+        random_state=99,
+    ),
+
+    "RBF SVM": SVC(
+        kernel="rbf",
+        C=1.0,
+        gamma="scale",
+        class_weight="balanced",
+        random_state=99,
+    ),
+}
+
+N_CV = 10
+CV_SCORING_METHOD = "balanced_accuracy"
 
 # ------------------------------------------------------------------
 # PATHS
