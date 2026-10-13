@@ -2,6 +2,15 @@
 # 1. After 05_epochs.py (if in sensor space)
 # 2. After both 05 and 06 if we want it in source space (which we probably do)
 
+# TODOS:
+# TODO: Make it actually work in source space instead
+# TODO: Gridsearch? 
+# TODO: Testing all the different confounders Lau reports
+# TODO: Should we do 1 vs 1 binary classification as Lau does instead of this multinomial classification we do now?
+# TODO: Figure out convergence issues / performance
+# TODO: Figure out how we want to save it, right now we do joblib, so it should be readable again easily.
+# TODO: Figure out how to do the group-level analysis on the classifiers accuracy as Lau does. (Probably separate script)
+
 import sys
 sys.path.append("..") # Adds the scripts/ directory to the path
 
