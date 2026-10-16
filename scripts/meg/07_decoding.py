@@ -37,7 +37,7 @@ import pickle as pkl
 
 from sklearn.linear_model import LogisticRegression
 from sklearn.svm import LinearSVC
-from sklearn.model_selection import StratifiedKFold, cross_validate, GridsearchCV
+from sklearn.model_selection import StratifiedKFold, cross_validate, GridSearchCV
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
@@ -355,7 +355,7 @@ if __name__ == "__main__":
                 # nested sub-dictionary for the specific comparison
                 scores[feature_source][comparison_name] = {}
 
-                for clf_name in MODEL_VARIANTS.items():
+                for clf_name in MODEL_VARIANTS:
 
                     # go into the nested sub-dictionary of the PAS comparison for the classifier
                     scores[feature_source][comparison_name][clf_name] = {}
@@ -391,7 +391,7 @@ if __name__ == "__main__":
                                 ("regress_out_contrast",
                                 RegressOutContrast(n_sensors=n_features)),
                                 ("scaler", StandardScaler()),
-                                ("pca", "passthrough"), # so do not include :)
+                                ("pca", "passthrough"), # so do not include
                                 ("clf", clf_current)
                             ])
 
@@ -431,7 +431,7 @@ if __name__ == "__main__":
                                 estimator = pipeline
 
                             cv_results = cross_validate(
-                                pipeline,
+                                estimator,
                                 X,
                                 y,
                                 cv=kfold,

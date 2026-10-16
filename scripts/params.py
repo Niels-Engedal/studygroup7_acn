@@ -82,7 +82,7 @@ MINIMUM_NORM_METHOD = "MNE"
 # DECODING
 # ------------------------------------------------------------------
 DECODING_N_JOBS = 5 # configures parallelization
-DECODING_N_JOBS_INNER = 1 # careful as this becomes multiplied by DECODING_N_JOBS as each worker spawns this number!
+DECODING_N_JOBS_INNER = 3 # careful as this becomes multiplied by DECODING_N_JOBS as each worker spawns this number!
 DECODING_VERBOSE = 1 # 0 = off, 1 = on
 
 # Controls where
