@@ -16,7 +16,7 @@ sys.path.append("..") # Adds the scripts/ directory to the path
 
 import mne
 
-from params import fnames, EPOCHS_TMIN, EPOCHS_TMAX, BASELINE, DOWNSAMPLE_RATE, N_CV, CLASSIFIERS, TIME_WINDOWS, FEATURE_REPRESENTATIONS, CV_SCORING_METHOD, DECODING_N_JOBS, DECODING_VERBOSE, PAS_COMPARISONS
+from params import fnames, EPOCHS_TMIN, EPOCHS_TMAX, BASELINE, DOWNSAMPLE_RATE, N_CV, CLASSIFIERS, TIME_WINDOWS, FEATURE_REPRESENTATIONS, CV_SCORING_METHOD, DECODING_N_JOBS, DECODING_VERBOSE, PAS_COMPARISONS, BALANCE_METHOD
 from utils.argparser import setup_argparser
 from utils.logger import setup_report, save_report
 from utils.regress_out_contrast import RegressOutContrast
@@ -34,7 +34,9 @@ from sklearn.svm import LinearSVC
 from sklearn.model_selection import StratifiedKFold, cross_validate
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
+from sklearn.base import clone # to allow balancing or not on classifiers depending on BALANCE_METHOD from params
 from sklearn.metrics import ConfusionMatrixDisplay, classification_report
+
 
 
 if __name__ == "__main__":
@@ -178,9 +180,25 @@ if __name__ == "__main__":
         for comparison_name, pas_levels in PAS_COMPARISONS.items():
             
             # Select trials for specific comparison
-            pas_mask = np.isin(pas_score, pas_levels)
+            selected_idx = np.flatnonzero(np.isin(pas_score, pas_levels))
+            if BALANCE_METHOD == "downsampling" # Lau's method
+                rng = np.random.default_rng(RANDOM_STATE)
 
-            y = pas_score[pas_mask] # pick out the subset
+                # Get the trial indices for each PAS class
+                class_indices = [selected_idx[pas_score[selected_idx] == pas] for pas in pas_levels]
+
+                # Find the number of trials in the smallest class
+                n = min(len(idx) for idx in class_indices)
+
+                # Randomly sample n trials from each class
+                selected_idx = np.sort(np.concatenate([rng.choice(idx, size=n, replace=False) for idx in class_indices]))
+
+            # Protection against wrong inputs
+            elif BALANCE_METHOD != "class_weighting":
+                raise ValueError(f"Unknown balance method provided: {BALANCE_METHOD}")
+
+
+            y = pas_score[selected_idx] # pick out the subset
 
             # verify that we have enough counts for the comparison (we need minimum 1 in each CV-fold (although 1 is too little))
             classes, counts = np.unique(y, return_counts = True)
@@ -209,7 +227,7 @@ if __name__ == "__main__":
                     for feature_name, X_all in representations.items():
                         
                         # Select only the appropriate trials from the total MEG 'X' data
-                        X = X_all[pas_mask]
+                        X = X_all[selected_idx]
 
                         # Show which configuration is running
                         pbar.set_postfix_str(
@@ -220,11 +238,17 @@ if __name__ == "__main__":
                         # Number of neural features (excluding contrast)
                         n_features = X.shape[1] - 1
 
+                        # Depending on which balancing method we chose, disable class_weight in classifier
+                        clf_current = clone(clf)
+
+                        if BALANCE_METHOD == "downsampling":
+                            clf_current.set_params(class_weight=None)
+
                         pipeline = Pipeline([
                             ("regress_out_contrast",
                             RegressOutContrast(n_sensors=n_features)),
                             ("scaler", StandardScaler()),
-                            ("clf", clf)
+                            ("clf", clf_current)
                         ])
 
                         cv_results = cross_validate(
@@ -290,6 +314,7 @@ if __name__ == "__main__":
                                 "pas_score": pas_score,
                                 "pas_comparisons": PAS_COMPARISONS,
                                 "cv_scoring_method": CV_SCORING_METHOD,
+                                "balance_method": BALANCE_METHOD,
                                 "n_cv": N_CV,
                             },
                             results_path

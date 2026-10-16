@@ -110,8 +110,6 @@ FEATURE_REPRESENTATIONS = {
     "mean": True,
 }
 
-# BALANCE_METHOD = "downsampling" # which is  # alternatives are: "upsampling" or (NOT IMPLEMTNED): "class_weighting"
-
 # LAU uses L1-regularization = sparse weighting
 CLASSIFIERS = {
     "Logistic Regression": LogisticRegression(
@@ -144,6 +142,12 @@ CLASSIFIERS = {
 
 N_CV = 5
 CV_SCORING_METHOD = "balanced_accuracy"
+
+# Options:
+# "class_weighting" - Keep all trials, use class_weight="balanced"
+# "downsampling"   - Randomly reduce classes to equal trial counts (This is what Lau does)
+BALANCE_METHOD = "class_weighting"
+
 
 # ------------------------------------------------------------------
 # PATHS
