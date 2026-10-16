@@ -55,7 +55,7 @@ EVENT_IDS = {
 
 # ICA
 N_ICA_COMPONENTS = 20
-ICA_METHOD = "fastica"
+ICA_METHOD = "infomax"
 RANDOM_STATE = 42
 ICA_DECIM = 10
 
