@@ -91,6 +91,50 @@ FEATURE_SOURCES = {
     "occipital": True,
     "temporal": True,
 }
+# https://surfer.nmr.mgh.harvard.edu/fswiki/CorticalParcellation
+APARC_LOBES = {
+    "frontal": [
+        "superiorfrontal",
+        "rostralmiddlefrontal",
+        "caudalmiddlefrontal",
+        "parsopercularis",
+        "parstriangularis",
+        "parsorbitalis",
+        "lateralorbitofrontal",
+        "medialorbitofrontal",
+        "precentral",
+        "paracentral",
+        "frontalpole",
+    ],
+
+    "parietal": [
+        "superiorparietal",
+        "inferiorparietal",
+        "supramarginal",
+        "postcentral",
+        "precuneus",
+    ],
+
+    "occipital": [
+        "lateraloccipital",
+        "lingual",
+        "cuneus",
+        "pericalcarine",
+    ],
+
+    "temporal": [
+        "superiortemporal",
+        "middletemporal",
+        "inferiortemporal",
+        "bankssts",
+        "fusiform",
+        "transversetemporal",
+        "entorhinal",
+        "temporalpole",
+        "parahippocampal",
+    ],
+}
+
 
 PAS_COMPARISONS = {
     "PAS 1 vs 2": (1, 2),

@@ -7,7 +7,8 @@ def setup_argparser(description: str,
  subjects:bool = False,
  plot_bad_channels:bool = False,
  do_photodiode:bool = False,
- pipeline_steps: bool = False):
+ pipeline_steps: bool = False,
+ decoding_space: bool = False):
  #or what do we do to do multiple subjects?
  # The current version I've added the idea is that we can either provide a list of multiple subject id's
  # or it can lookup all subjects in the raw folder with "all"?
@@ -43,5 +44,11 @@ def setup_argparser(description: str,
                             type=int,
                             default=max_step,
                             help=f"Last pipeline step to run. Default: {max_step}")
+
+    if decoding_space:
+        parser.add_argument("--decoding_space", 
+                            choices=["source", "sensor"],
+                            default="source",
+                            help="Decoding space, the source space is the default, otherwise input 'sensor'.")
 
     return parser

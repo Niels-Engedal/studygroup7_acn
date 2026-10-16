@@ -30,7 +30,14 @@ if __name__ == "__main__":
     # Load epochs, and choose a subset of them (all targets for example as you may run into memory problems otherwise)
     # ------------------------------------------------------------------
     epochs = mne.read_epochs(epochs_path)
-    epochs = epochs["stimulus_0"]
+    
+    # Select only the subset of epochs that are "correct" and "targets" e.g. stimulus_0 and stimulus_1
+    mask = (
+        (epochs.metadata["epoch_type"] == "target") &
+        (epochs.metadata["correct"] == True)
+        )
+    epochs_subset = epochs[np.flatnonzero(mask.to_numpy())]
+
 
     # ------------------------------------------------------------------
     # Open a report
@@ -77,8 +84,15 @@ if __name__ == "__main__":
     # ------------------------------------------------------------------ 
     stcs_path = fnames.stcs(subject=subject)
 
+    # We save the source time courses alongside the metadata for later use e.g. decoding
     with open(stcs_path, "wb") as f:
-        pickle.dump(stcs_morphed, f)
+        pickle.dump(
+            {
+            "stcs": stcs_morphed,
+            "metadata": epochs.metadata.copy(),
+            "events": epochs.events.copy()
+            }, f
+        )
 
     # ------------------------------------------------------------------
     # Save report

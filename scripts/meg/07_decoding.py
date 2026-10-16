@@ -40,9 +40,14 @@ from sklearn.metrics import ConfusionMatrixDisplay, classification_report
 
 
 if __name__ == "__main__":
-    parser = setup_argparser(description="Regressing the effect of contrast out of the signal", subject=True)
+    parser = setup_argparser(
+        description="Regressing the effect of contrast out of the signal",
+        subject=True,
+        decoding_space=True
+        )
     args = parser.parse_args()
     subject = args.subject
+    decoding_space = args.decoding_space
 
     # ------------------------------------------------------------------
     # Open contrast report - we might eventually want it in a decoding report or preproc report idk
