@@ -54,7 +54,7 @@ EVENT_IDS = {
 }
 
 # ICA
-N_ICA_COMPONENTS = 0.99
+N_ICA_COMPONENTS = 20
 ICA_METHOD = "fastica"
 RANDOM_STATE = 42
 ICA_DECIM = 10
@@ -84,6 +84,7 @@ MINIMUM_NORM_METHOD = "MNE"
 DECODING_N_JOBS = 5 # configures parallelization
 DECODING_VERBOSE = 1 # 0 = off, 1 = on
 
+# Controls where
 FEATURE_SOURCES = {
     "all": True,
     "frontal": True,
@@ -91,6 +92,8 @@ FEATURE_SOURCES = {
     "occipital": True,
     "temporal": True,
 }
+
+# Define what parcellations are part of which lobe, this is done according to Freesurfers documentation:
 # https://surfer.nmr.mgh.harvard.edu/fswiki/CorticalParcellation
 APARC_LOBES = {
     "frontal": [
@@ -137,9 +140,10 @@ APARC_LOBES = {
 
 
 PAS_COMPARISONS = {
-    "PAS 1 vs 2": (1, 2),
-    "PAS 2 vs 3": (2, 3),
-    "PAS 3 vs 4": (3, 4),
+    #"PAS 1 vs 2": (1, 2),
+    #"PAS 2 vs 3": (2, 3),
+    #"PAS 3 vs 4": (3, 4),
+    "PAS 1 vs 4": (1, 4),
     #"ALL PAS": (1, 2, 3, 4), # four class 
 }
 
@@ -158,29 +162,28 @@ FEATURE_REPRESENTATIONS = {
 CLASSIFIERS = {
     "Logistic Regression": LogisticRegression(
         l1_ratio=1,
-        solver="saga",
+        solver="liblinear", # 'saga' if multiclass e.g. ALL PAS: (1, 2, 3, 4)
         C=1.0,
-        max_iter=10000,
+        max_iter=20000,
         class_weight="balanced",
-        random_state=99,
+        random_state=RANDOM_STATE,
     ),
 
     "Linear SVC": LinearSVC(
         penalty='l1',
         dual=False,
-        max_iter=10000,
+        max_iter=20000,
         C=1.0,
         class_weight="balanced",
-        random_state=99,
+        random_state=RANDOM_STATE,
     ),
 
     #"RBF SVM": SVC(
     #    kernel="rbf",
-    #    solver="adam",
     #    C=1.0,
     #    gamma="scale",
     #    class_weight="balanced",
-    #    random_state=99,
+    #    random_state=RANDOM_STATE,
     #),
 }
 
@@ -190,7 +193,7 @@ CV_SCORING_METHOD = "balanced_accuracy"
 # Options:
 # "class_weighting" - Keep all trials, use class_weight="balanced"
 # "downsampling"   - Randomly reduce classes to equal trial counts (This is what Lau does)
-BALANCE_METHOD = "class_weighting"
+BALANCE_METHOD = "downsampling" #"class_weighting"
 
 
 # ------------------------------------------------------------------
@@ -279,7 +282,7 @@ fnames.add('epochs', '{meg_results_per_subject}/{subject}_EPOCHS_{EPOCHS_TMIN}_{
 # Decoding
 fnames.add(
     "decoding_results",
-    "{meg_results_per_subject}/decoding/{subject}_decoding_results.joblib"
+    "{meg_results_per_subject}/decoding/{subject}_{balance_method}_decoding_results.joblib"
 )
 
 # Summaries of behav
@@ -293,7 +296,7 @@ fnames.add('reports', '{results}/reports')
 fnames.add('anatomy_report', '{reports}/{subject}/{subject}_anatomy_report.h5')
 fnames.add('preproc_report', '{reports}/{subject}/{subject}_preproc_report.h5')
 fnames.add('stcs_report', '{reports}/{subject}/{subject}_stcs_report.h5')
-fnames.add('decoding_report', '{reports}/{subject}/{subject}_decoding_report.h5')
+fnames.add('decoding_report', '{reports}/{subject}/{subject}_{decoding_method}_{balance_method}_decoding_report.h5')
 # --------------------------- END OF RESULTS ---------------------------
 
 # --------------------------- START OF PIPELINE CONFIG ---------------------------
