@@ -140,9 +140,9 @@ APARC_LOBES = {
 
 
 PAS_COMPARISONS = {
-    #"PAS 1 vs 2": (1, 2),
-    #"PAS 2 vs 3": (2, 3),
-    #"PAS 3 vs 4": (3, 4),
+    "PAS 1 vs 2": (1, 2),
+    "PAS 2 vs 3": (2, 3),
+    "PAS 3 vs 4": (3, 4),
     "PAS 1 vs 4": (1, 4),
     #"ALL PAS": (1, 2, 3, 4), # four class 
 }
