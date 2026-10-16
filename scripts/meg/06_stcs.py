@@ -1,6 +1,7 @@
 import mne
 from pathlib import Path
 import pickle
+import numpy as np
 
 import sys 
 sys.path.append("..")
@@ -36,7 +37,7 @@ if __name__ == "__main__":
         (epochs.metadata["epoch_type"] == "target") &
         (epochs.metadata["correct"] == True)
         )
-    epochs_subset = epochs[np.flatnonzero(mask.to_numpy())]
+    epochs = epochs[np.flatnonzero(mask.to_numpy())]
 
 
     # ------------------------------------------------------------------
