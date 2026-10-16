@@ -10,6 +10,8 @@
 # TODO: Figure out convergence issues / performance
 # TODO: Figure out how we want to save it, right now we do joblib, so it should be readable again easily.
 # TODO: Figure out how to do the group-level analysis on the classifiers accuracy as Lau does. (Probably separate script)
+# TODO: We need to figure out the 
+
 
 import sys
 sys.path.append("..") # Adds the scripts/ directory to the path
@@ -18,12 +20,14 @@ import mne
 
 from params import (fnames, EPOCHS_TMIN, EPOCHS_TMAX, BASELINE, DOWNSAMPLE_RATE, N_CV, CLASSIFIERS,
 TIME_WINDOWS, FEATURE_REPRESENTATIONS, CV_SCORING_METHOD, DECODING_N_JOBS, DECODING_VERBOSE, PAS_COMPARISONS, BALANCE_METHOD,
-FEATURE_SOURCES, APARC_LOBES, SUBJECT_TO, RANDOM_STATE)
+FEATURE_SOURCES, APARC_LOBES, SUBJECT_TO, RANDOM_STATE, C_GRID, N_INNER_CV, DECODING_PCA_N_COMPONENTS, MODEL_VARIANTS,
+DECODING_N_JOBS_INNER)
 from utils.argparser import setup_argparser
 from utils.logger import setup_report, save_report
 from utils.regress_out_contrast import RegressOutContrast
 
 import numpy as np
+import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib as mpl
 from tqdm import tqdm
@@ -33,7 +37,8 @@ import pickle as pkl
 
 from sklearn.linear_model import LogisticRegression
 from sklearn.svm import LinearSVC
-from sklearn.model_selection import StratifiedKFold, cross_validate
+from sklearn.model_selection import StratifiedKFold, cross_validate, GridsearchCV
+from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
 from sklearn.base import clone # to allow balancing or not on classifiers depending on BALANCE_METHOD from params
@@ -151,6 +156,11 @@ if __name__ == "__main__":
         random_state=RANDOM_STATE
         )
 
+    inner_cv = StratifiedKFold(
+        n_splits=N_INNER_CV,
+        shuffle=True,
+        random_state=RANDOM_STATE
+    )
 
     # =======================================
     # SETUP FEATURE SOURCES
@@ -189,7 +199,7 @@ if __name__ == "__main__":
     n_configs = (
         len(active_sources)
         * len(PAS_COMPARISONS)
-        * len(CLASSIFIERS)
+        * len(MODEL_VARIANTS)
         * len(TIME_WINDOWS)
         * sum(FEATURE_REPRESENTATIONS.values())
     )
@@ -198,6 +208,10 @@ if __name__ == "__main__":
     predictions = {}
     classification_reports = {}
     targets = {}
+    selected_trials = {}
+    cv_test_indices = {}
+    selected_models = {}
+    summary_rows = []
 
     # Run the actual classifiers training and testing (CV)
     with tqdm(
@@ -336,11 +350,12 @@ if __name__ == "__main__":
 
                 # Store true labels
                 targets[comparison_name] = y
+                selected_trials[comparison_name] = selected_idx.copy()
 
                 # nested sub-dictionary for the specific comparison
                 scores[feature_source][comparison_name] = {}
 
-                for clf_name, clf in CLASSIFIERS.items():
+                for clf_name in MODEL_VARIANTS.items():
 
                     # go into the nested sub-dictionary of the PAS comparison for the classifier
                     scores[feature_source][comparison_name][clf_name] = {}
@@ -363,18 +378,57 @@ if __name__ == "__main__":
                             # Number of neural features (excluding contrast)
                             n_features = X.shape[1] - 1
 
-                            # Depending on which balancing method we chose, disable class_weight in classifier
-                            clf_current = clone(clf)
+                            
+                            # Fixed baseline: same Logistic Regression everywhere
+                            clf_current = clone(CLASSIFIERS["Logistic Regression"])
 
+                            # Depending on which balancing method we chose, disable class_weight in classifier
                             if BALANCE_METHOD == "downsampling":
                                 clf_current.set_params(class_weight=None)
 
+                            # establish baseline fixed model across all subjects and regions.
                             pipeline = Pipeline([
                                 ("regress_out_contrast",
                                 RegressOutContrast(n_sensors=n_features)),
                                 ("scaler", StandardScaler()),
+                                ("pca", "passthrough"), # so do not include :)
                                 ("clf", clf_current)
                             ])
+
+                            if clf_name == "Optimized":
+
+                                candidates = [
+                                    clone(model)
+                                    for model in CLASSIFIERS.values()
+                                ]
+
+                                if BALANCE_METHOD == "downsampling":
+                                    for model in candidates:
+                                        model.set_params(class_weight=None)
+
+                                estimator = GridSearchCV(
+                                    estimator=pipeline,
+                                    param_grid={
+                                        "clf": candidates,
+                                        "clf__C": C_GRID,
+                                        #"pca": [
+                                        #    "passthrough", # no PCA
+                                        #    # vs with PCA:
+                                        #    PCA(
+                                        #        n_components=DECODING_PCA_N_COMPONENTS,
+                                        #        svd_solver="full"
+                                        #    )
+                                        #]
+                                    },
+                                    scoring=CV_SCORING_METHOD,
+                                    cv=inner_cv,
+                                    n_jobs=DECODING_N_JOBS_INNER, # allowing parallelization
+                                    refit=True,
+                                    error_score="raise"
+                                )
+
+                            else:
+                                estimator = pipeline
 
                             cv_results = cross_validate(
                                 pipeline,
@@ -404,6 +458,37 @@ if __name__ == "__main__":
                             key = (feature_source, comparison_name, clf_name, window_name, feature_name)
                             predictions[key] = y_pred
 
+                            cv_test_indices[key] = [
+                                idx.copy() for idx in cv_results["indices"]["test"]
+                            ]
+
+                            selected_models[key] = []
+
+                            for fitted in cv_results["estimator"]:
+
+                                best = (
+                                    fitted.best_estimator_
+                                    if clf_name == "Optimized"
+                                    else fitted
+                                )
+
+                                best_clf = best.named_steps["clf"]
+                                best_pca = best.named_steps["pca"]
+
+                                selected_models[key].append({
+                                    "classifier": type(best_clf).__name__,
+                                    "C": float(best_clf.C),
+                                    "pca": "off" if best_pca == "passthrough" else "95%",
+                                    "n_components": (
+                                        None if best_pca == "passthrough"
+                                        else int(best_pca.n_components_)
+                                    ),
+                                    "inner_cv_score": (
+                                        None if clf_name != "Optimized"
+                                        else float(fitted.best_score_)
+                                    )
+                                })
+
                             # Generate classification report
                             clf_report = classification_report(
                                 y,
@@ -428,10 +513,33 @@ if __name__ == "__main__":
                                 f"\n{clf_report}"
                             )
 
+                            summary_rows.append({
+                                "subject": subject,
+                                "pas_comparison": comparison_name,
+                                "feature_source": feature_source,
+                                "time_window": window_name,
+                                "representation": feature_name,
+                                "model_variant": clf_name,
+                                "n_trials": len(y),
+                                "mean_accuracy": float(scores_cv.mean()),
+                                "std_accuracy": float(scores_cv.std())
+                            })
+
 
                             # Save checkpoint to disk
                             dump(
                                     {
+                                        "subject": subject,
+                                        "selected_trials": selected_trials,
+                                        "cv_test_indices": cv_test_indices,
+                                        "selected_models": selected_models,
+                                        "summary_rows": summary_rows,
+                                        "model_variants": MODEL_VARIANTS,
+                                        "c_grid": C_GRID,
+                                        "inner_n_cv": inner_cv.n_splits,
+                                        "random_state": RANDOM_STATE,
+                                        "completed_configs": len(summary_rows),
+                                        "expected_configs": n_configs,
                                         "scores": scores,
                                         "predictions": predictions,
                                         "classification_reports": classification_reports,
@@ -456,149 +564,89 @@ if __name__ == "__main__":
                             pbar.update(1)
             
             del window_data
-
+    
+    # save summary data to csv
+    pd.DataFrame(summary_rows).to_csv(
+        Path(results_path).with_suffix(".csv"),
+        index=False
+    )
 
     # =======================================
-    # EVALUATION
+    # EVALUATION: SUMMARY HEATMAPS
     # =======================================
 
-    # ---------------------------------------
-    # 1. CONFUSION MATRICES AND CLASSIFICATION REPORTS
-    # ---------------------------------------
+    for comparison_name in PAS_COMPARISONS:
 
-    for key, y_pred in predictions.items():
+        for feature_name, enabled in FEATURE_REPRESENTATIONS.items():
 
-        # Deconstruct the key :)
-        feature_source, comparison_name, clf_name, window_name, feature_name = key
-        
-        # Save for plotting
-        title = f"{feature_source} | {comparison_name} | {clf_name} | {window_name} | {feature_name}"
+            if not enabled:
+                continue
 
-        # Retrieve correct true labels that were saved eariler
-        y = targets[comparison_name]
+            matrices = {}
 
-        pas_levels = PAS_COMPARISONS[comparison_name]
+            for variant in MODEL_VARIANTS:
+                matrices[variant] = np.array([
+                    [
+                        scores[source][comparison_name][variant][window][feature_name].mean() * 100
+                        for window in TIME_WINDOWS
+                    ]
+                    for source in active_sources
+                ])
 
-        # CONFUSION MATRIX
-        fig, ax = plt.subplots(figsize=(6, 5))
+            baseline = matrices["Fixed Logistic Regression"]
+            optimized = matrices["Optimized"]
+            improvement = optimized - baseline
 
-        ConfusionMatrixDisplay.from_predictions(
-            y,
-            y_pred,
-            labels=list(pas_levels),
-            normalize="true",
-            cmap="Blues",
-            ax=ax
-        )
+            fig, axes = plt.subplots(
+                1, 3,
+                figsize=(15, max(4, len(active_sources) * 0.7 + 2)),
+                layout="constrained"
+            )
 
-        ax.set_title(title)
-        plt.tight_layout()
+            panels = [
+                (baseline, "Fixed baseline", "Blues", 0, 100),
+                (optimized, "Optimized", "Blues", 0, 100),
+                (improvement, "Improvement (pp)", "RdBu", -20, 20)
+            ]
 
-        report.add_figure(
-            fig,
-            title=f"Confusion matrix | {title}"
-        )
+            for ax, (data, title, cmap, vmin, vmax) in zip(axes, panels):
 
-        plt.close(fig)
-
-        # CLASSIFICATION REPORT
-        clf_report = classification_reports[key]
-
-        # Get cross-validation scores
-        scores_cv = scores[feature_source][comparison_name][clf_name][window_name][feature_name]
-
-        # Add classification report to MNE report (it needs to be with the add_html functionality)
-        report.add_html(
-            html=f"""
-            <h3>{title}</h3>
-            <p>
-                Mean CV {CV_SCORING_METHOD}:
-                {scores_cv.mean():.3f} ± {scores_cv.std():.3f}
-            </p>
-            <pre>{clf_report}</pre>
-            """,
-            title=f"Classification report | {title}"
-        )
-
-
-    # ---------------------------------------
-    # 2. DECODING ACCURACY COMPARISON
-    # ---------------------------------------
-    configurations = [
-        (window_name, feature_name)
-        for window_name in TIME_WINDOWS
-        for feature_name, enabled in FEATURE_REPRESENTATIONS.items()
-        if enabled
-    ]
-    for feature_source in active_sources:
-        for comparison_name, pas_levels in PAS_COMPARISONS.items():
-
-            classifier_names = list(CLASSIFIERS.keys())
-
-            x = np.arange(len(configurations))
-            bar_width = 0.8 / len(classifier_names)
-
-            fig, ax = plt.subplots(figsize=(11, 6), dpi=300)
-
-            for i, clf_name in enumerate(classifier_names):
-
-                means = [
-                    scores[feature_source][comparison_name][clf_name][window][feature].mean() * 100
-                    for window, feature in configurations
-                ]
-
-                stds = [
-                    scores[feature_source][comparison_name][clf_name][window][feature].std() * 100
-                    for window, feature in configurations
-                ]
-
-                positions = (
-                    x + (i - (len(classifier_names) - 1) / 2) * bar_width
+                image = ax.imshow(
+                    data,
+                    cmap=cmap,
+                    vmin=vmin,
+                    vmax=vmax,
+                    aspect="auto"
                 )
 
-                ax.bar(
-                    positions,
-                    means,
-                    width=bar_width,
-                    yerr=stds,
-                    capsize=3,
-                    label=clf_name
-                )
+                ax.set_xticks(range(len(TIME_WINDOWS)))
+                ax.set_xticklabels(list(TIME_WINDOWS))
 
-            # Chance reference for balanced accuracy
-            if CV_SCORING_METHOD == "balanced_accuracy":
-                ax.axhline(
-                    100 / len(pas_levels),
-                    color="grey",
-                    linestyle="--",
-                    label="Chance level"
-                )
+                ax.set_yticks(range(len(active_sources)))
+                ax.set_yticklabels(active_sources)
 
-            ax.set_xticks(x)
-            ax.set_xticklabels([
-                f"{window}\n{feature}"
-                for window, feature in configurations
-            ])
+                ax.set_title(title)
 
-            ax.set_ylabel(f"{CV_SCORING_METHOD.replace('_', ' ').title()} (%)")
-            ax.set_xlabel("Time window and feature representation")
-            ax.set_title(f"Decoding accuracy | {feature_source} | {comparison_name} | Subject {subject}")
-            ax.set_ylim(0, 100)
+                for (i, j), value in np.ndenumerate(data):
+                    ax.text(
+                        j, i, f"{value:.1f}",
+                        ha="center",
+                        va="center",
+                        fontsize=9
+                    )
 
-            ax.legend(frameon=False)
+                fig.colorbar(image, ax=ax, shrink=0.75)
 
-            for spine in ["top", "right"]:
-                ax.spines[spine].set_visible(False)
-
-            plt.tight_layout()
+            fig.suptitle(
+                f"{comparison_name} | {feature_name} | Subject {subject}"
+            )
 
             report.add_figure(
                 fig,
-                title=f"Decoding accuracy | {comparison_name}"
+                title=f"Summary | {comparison_name} | {feature_name}"
             )
 
             plt.close(fig)
-
 
     # ---------------------------------------
     # 3. SAVE REPORT

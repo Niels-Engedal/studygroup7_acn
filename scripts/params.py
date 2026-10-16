@@ -82,6 +82,7 @@ MINIMUM_NORM_METHOD = "MNE"
 # DECODING
 # ------------------------------------------------------------------
 DECODING_N_JOBS = 5 # configures parallelization
+DECODING_N_JOBS_INNER = 1 # careful as this becomes multiplied by DECODING_N_JOBS as each worker spawns this number!
 DECODING_VERBOSE = 1 # 0 = off, 1 = on
 
 # Controls where
@@ -158,6 +159,9 @@ FEATURE_REPRESENTATIONS = {
     "mean": True,
 }
 
+
+MODEL_VARIANTS = ("Fixed Logistic Regression", "Optimized")
+
 # LAU uses L1-regularization = sparse weighting
 CLASSIFIERS = {
     "Logistic Regression": LogisticRegression(
@@ -187,7 +191,10 @@ CLASSIFIERS = {
     #),
 }
 
+C_GRID = [0.01, 0.1, 1.0]
 N_CV = 5
+N_INNER_CV = 3
+DECODING_PCA_N_COMPONENTS = 0.95
 CV_SCORING_METHOD = "balanced_accuracy"
 
 # Options:
