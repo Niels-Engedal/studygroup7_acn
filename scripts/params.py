@@ -160,7 +160,7 @@ FEATURE_REPRESENTATIONS = {
 }
 
 
-MODEL_VARIANTS = ("Fixed Logistic Regression", "Optimized")
+MODEL_VARIANTS = ("Fixed Logistic Regression", "Optimized Logistic Regression", "Optimized Linear SVC")
 
 # LAU uses L1-regularization = sparse weighting
 CLASSIFIERS = {

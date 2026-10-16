@@ -379,8 +379,11 @@ if __name__ == "__main__":
                             n_features = X.shape[1] - 1
 
                             
-                            # Fixed baseline: same Logistic Regression everywhere
-                            clf_current = clone(CLASSIFIERS["Logistic Regression"])
+                            # Select classifier architecture
+                            is_optimized = clf_name.startswith("Optimized")
+                            model_name = ("Linear SVC" if clf_name == "Optimized Linear SVC" else "Logistic Regression")
+                            
+                            clf_current = clone(CLASSIFIERS[model_name])
 
                             # Depending on which balancing method we chose, disable class_weight in classifier
                             if BALANCE_METHOD == "downsampling":
@@ -395,21 +398,10 @@ if __name__ == "__main__":
                                 ("clf", clf_current)
                             ])
 
-                            if clf_name == "Optimized":
-
-                                candidates = [
-                                    clone(model)
-                                    for model in CLASSIFIERS.values()
-                                ]
-
-                                if BALANCE_METHOD == "downsampling":
-                                    for model in candidates:
-                                        model.set_params(class_weight=None)
-
+                            if is_optimized:
                                 estimator = GridSearchCV(
                                     estimator=pipeline,
                                     param_grid={
-                                        "clf": candidates,
                                         "clf__C": C_GRID,
                                         #"pca": [
                                         #    "passthrough", # no PCA
@@ -426,7 +418,6 @@ if __name__ == "__main__":
                                     refit=True,
                                     error_score="raise"
                                 )
-
                             else:
                                 estimator = pipeline
 
@@ -468,7 +459,7 @@ if __name__ == "__main__":
 
                                 best = (
                                     fitted.best_estimator_
-                                    if clf_name == "Optimized"
+                                    if is_optimized
                                     else fitted
                                 )
 
@@ -484,8 +475,7 @@ if __name__ == "__main__":
                                         else int(best_pca.n_components_)
                                     ),
                                     "inner_cv_score": (
-                                        None if clf_name != "Optimized"
-                                        else float(fitted.best_score_)
+                                        float(fitted.best_score_) if is_optimized else None
                                     )
                                 })
 
@@ -594,8 +584,8 @@ if __name__ == "__main__":
                 ])
 
             baseline = matrices["Fixed Logistic Regression"]
-            optimized = matrices["Optimized"]
-            improvement = optimized - baseline
+            optimized_lr = matrices["Optimized Logistic Regression"]
+            optimized_svc = matrices["Optimized Linear SVC"]
 
             fig, axes = plt.subplots(
                 1, 3,
@@ -604,9 +594,9 @@ if __name__ == "__main__":
             )
 
             panels = [
-                (baseline, "Fixed baseline", "Blues", 0, 100),
-                (optimized, "Optimized", "Blues", 0, 100),
-                (improvement, "Improvement (pp)", "RdBu", -20, 20)
+                (baseline, "Fixed Logistic Regression", "Blues", 0, 100),
+                (optimized_lr, "Optimized Logistic Regression", "Blues", 0, 100),
+                (optimized_svc, "Optimized Linear SVC", "Blues", 0, 100)
             ]
 
             for ax, (data, title, cmap, vmin, vmax) in zip(axes, panels):
