@@ -84,6 +84,21 @@ MINIMUM_NORM_METHOD = "MNE"
 DECODING_N_JOBS = 5 # configures parallelization
 DECODING_VERBOSE = 1 # 0 = off, 1 = on
 
+FEATURE_SOURCES = {
+    "all": True,
+    "frontal": True,
+    "parietal": True,
+    "occipital": True,
+    "temporal": True,
+}
+
+PAS_COMPARISONS = {
+    "PAS 1 vs 2": (1, 2),
+    "PAS 2 vs 3": (2, 3),
+    "PAS 3 vs 4": (3, 4),
+    #"ALL PAS": (1, 2, 3, 4), # four class 
+}
+
 TIME_WINDOWS = {
     "VAN": (0.132, 0.320), # as per LAU's paper
     "P3a": (0.324, 0.512), # as per LAU's paper
