@@ -16,6 +16,7 @@
 import sys
 sys.path.append("..") # Adds the scripts/ directory to the path
 
+import argparse
 import mne
 
 from params import (fnames, EPOCHS_TMIN, EPOCHS_TMAX, BASELINE, DOWNSAMPLE_RATE, N_CV, CLASSIFIERS,
@@ -28,8 +29,9 @@ from utils.regress_out_contrast import RegressOutContrast
 
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
 import matplotlib as mpl
+mpl.use('Agg')
+import matplotlib.pyplot as plt
 from tqdm import tqdm
 from joblib import dump # to save model results
 from pathlib import Path
@@ -235,6 +237,7 @@ Single subject decoding of binary PAS comparisons by:
 
                     # Find the anatomical labels belonging to this lobe
                     selected_labels = []
+
 
                     for label in labels:
                         parcel_name = label.name.rsplit("-", 1)[0]
