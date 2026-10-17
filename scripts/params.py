@@ -76,7 +76,9 @@ src_info = {
 # ------------------------------------------------------------------
 # MNE
 # ------------------------------------------------------------------
-MINIMUM_NORM_METHOD = "MNE"
+MINIMUM_NORM_METHOD = "sLORETA" # Changed from MNE, as sLORETA minimized depth bias
+SNR = 1 # SNR ratio for regularization on noisy single trials (epochs) 
+        # was 9 before, which is common for averaged evoked responses
 
 # ------------------------------------------------------------------
 # DECODING

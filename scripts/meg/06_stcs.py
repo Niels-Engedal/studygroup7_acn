@@ -6,7 +6,7 @@ import numpy as np
 import sys 
 sys.path.append("..")
 
-from params import SRC_SPACING, VOL_SPACING, EPOCHS_TMIN, EPOCHS_TMAX, BASELINE, DOWNSAMPLE_RATE, SUBJECT_TO, MINIMUM_NORM_METHOD, src_info, fnames
+from params import SRC_SPACING, VOL_SPACING, EPOCHS_TMIN, EPOCHS_TMAX, BASELINE, DOWNSAMPLE_RATE, SUBJECT_TO, MINIMUM_NORM_METHOD, src_info, fnames, LAMBDA2_SNR
 from utils.argparser import setup_argparser
 from utils.logger import setup_report, save_report
 
@@ -71,7 +71,9 @@ if __name__ == "__main__":
     stcs = mne.minimum_norm.apply_inverse_epochs(
         epochs, inverse_operator,
         method=MINIMUM_NORM_METHOD,
-        lambda2=1.0 / 9.0
+        lambda2=1/LAMBDA2_SNR**2, 
+        pick_ori='normal',   # perpendicular to cortex
+        return_generator=False # show ram warning
     )
 
     # ------------------------------------------------------------------
