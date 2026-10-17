@@ -48,7 +48,16 @@ from sklearn.metrics import ConfusionMatrixDisplay, classification_report
 
 if __name__ == "__main__":
     parser = setup_argparser(
-        description="Regressing the effect of contrast out of the signal",
+        description= """\
+Single subject decoding of binary PAS comparisons by:
+- different choosen comparisons
+- classifier, logistic regression vs linear SVC
+- decoding time window, VAN vs P3a
+- feature representation, all timepoints or
+  average across all timepoints
+- Fixed regularization hyperparameter vs optimized 
+""",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
         subject=True,
         decoding_space=True
         )
