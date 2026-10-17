@@ -3,6 +3,7 @@ import argparse as ap
 from params import PIPELINE_STEPS, DATES 
 
 def setup_argparser(description: str,
+formatter_class=ap.HelpFormatter,
  subject:bool = True, # we only by default want other scripts to get subjects unless they explicitly opt into it
  subjects:bool = False,
  plot_bad_channels:bool = False,
@@ -12,7 +13,10 @@ def setup_argparser(description: str,
  #or what do we do to do multiple subjects?
  # The current version I've added the idea is that we can either provide a list of multiple subject id's
  # or it can lookup all subjects in the raw folder with "all"?
-    parser = ap.ArgumentParser(description=description)
+    parser = ap.ArgumentParser(
+        description=description,
+        formatter_class=formatter_class
+    )
     if subject:
         parser.add_argument("--subject", "-s", default="001", help="Subject ID (e.g., 001)")
 
