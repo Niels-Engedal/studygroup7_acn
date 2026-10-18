@@ -3,10 +3,7 @@
 # 2. After both 05 and 06 if we want it in source space (which we probably do)
 
 # TODOS:
-# TODO: Make it actually work in source space instead
-# TODO: Gridsearch? 
 # TODO: Testing all the different confounders Lau reports
-# TODO: Should we do 1 vs 1 binary classification as Lau does instead of this multinomial classification we do now?
 # TODO: Figure out convergence issues / performance
 # TODO: Figure out how we want to save it, right now we do joblib, so it should be readable again easily.
 # TODO: Figure out how to do the group-level analysis on the classifiers accuracy as Lau does. (Probably separate script)
@@ -89,7 +86,10 @@ Single subject decoding of binary PAS comparisons by:
 
         # pick out the different data in it
         stcs = source_data["stcs"]
-        metadata = source_data["metadata"].reset_index(drop=True)
+        metadata = source_data.pop["metadata"].reset_index(drop=True)
+        del source_data
+        gc.collect()
+
         times = stcs[0].times
 
         # Make sure the neural and metadata correspond
@@ -98,14 +98,7 @@ Single subject decoding of binary PAS comparisons by:
 
     else:
         epochs_path = fnames.epochs(subject=subject, EPOCHS_TMIN=EPOCHS_TMIN, EPOCHS_TMAX=EPOCHS_TMAX, BASELINE=BASELINE, DOWNSAMPLE_RATE=DOWNSAMPLE_RATE) 
-        epochs = mne.read_epochs(epochs_path)
-        
-        # drop the bads
-        epochs = epochs.drop_channels(epochs.info["bads"])
-
-        # only use the meg channels not the EOG and ECG etc. 
-        epochs.pick("meg")
-
+        epochs = mne.read_epochs(epochs_path, preload=False)
         metadata = epochs.metadata.reset_index(drop=True)
         times = epochs.times
 
@@ -121,12 +114,17 @@ Single subject decoding of binary PAS comparisons by:
     )
 
     selected_idx = np.flatnonzero(mask.to_numpy())
-
     metadata_subset = metadata.iloc[selected_idx].reset_index(drop=True)
+    del metadata
 
     if decoding_space == "source":
-        stcs_subset = [stcs[i] for i in selected_idx]
-        del stcs, source_data # clean up memory consumption
+        if len(selected_idx) == len(stcs): # don't filter if already done
+            stcs_subset == stcs
+            del stcs
+        else:
+            stcs_subset = [stcs[i] for i in selected_idx]
+            del stcs, source_data 
+            gc.collect()
 
         first_stc = stcs_subset[0]
 
@@ -136,12 +134,18 @@ Single subject decoding of binary PAS comparisons by:
                 or not np.array_equal(stc.vertices[1], first_stc.vertices[1])
                 or not np.allclose(stc.times, times)
             ):
-                raise ValueError("STCs have inconsistent vertices or times")
-
+                raise ValueError("STCs have inconsistent vertices or times")           
     else:
-
         epochs_subset = epochs[selected_idx]
         MEG_data = epochs_subset.get_data()
+
+        # drop the bads and pick only meg channels
+        epochs.drop_channels(epochs.info["bads"])
+        epochs.pick("meg")
+
+        MEG_data = epochs.get_data(copy=False)
+        del epochs
+        gc.collect()
 
     # =======================================
     # EXTRACT BEHAVIORAL VARIABLES
@@ -153,6 +157,9 @@ Single subject decoding of binary PAS comparisons by:
     pas_score = metadata_subset[
         "subjective_response"
     ].to_numpy()
+
+    del metadata_subset
+    gc.collect()
 
     print(f"Decoding space: {decoding_space}")
     print(f"Selected trials: {len(pas_score)}")
