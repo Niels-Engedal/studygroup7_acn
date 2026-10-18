@@ -1,6 +1,7 @@
 from pathlib import Path
 from utils.fnames import FileNames
-
+from sklearn.linear_model import LogisticRegression
+from sklearn.svm import LinearSVC
 
 # ------------------------------------------------------------------
 # PREPROCESSING PARAMETERS
@@ -26,8 +27,8 @@ DATES = {
 }
 
 ## Filtering
-L_FREQ = 0.1
-H_FREQ = 40
+L_FREQ = 0.1 # Lau has his at 0.5 Hz if I read it correctly!
+H_FREQ = 40 # Lau has his at 15 Hz if I read it correctly!
 ICA_L_FREQ = 1
 FILT_METHOD = "fir"
 
@@ -54,7 +55,7 @@ EVENT_IDS = {
 
 # ICA
 N_ICA_COMPONENTS = 20
-ICA_METHOD = "fastica"
+ICA_METHOD = "infomax"
 RANDOM_STATE = 42
 ICA_DECIM = 10
 MAX_ICA_ITER = 2000
@@ -76,7 +77,133 @@ src_info = {
 # ------------------------------------------------------------------
 # MNE
 # ------------------------------------------------------------------
-MINIMUM_NORM_METHOD = "MNE"
+MINIMUM_NORM_METHOD = "sLORETA" # Changed from MNE, as sLORETA minimized depth bias
+SNR = 1 # SNR ratio for regularization on noisy single trials (epochs) 
+        # was 9 before, which is common for averaged evoked responses
+
+# ------------------------------------------------------------------
+# DECODING
+# ------------------------------------------------------------------
+DECODING_N_JOBS = 5 # configures parallelization
+DECODING_N_JOBS_INNER = 3 # careful as this becomes multiplied by DECODING_N_JOBS as each worker spawns this number!
+DECODING_VERBOSE = 1 # 0 = off, 1 = on
+
+# Controls where
+FEATURE_SOURCES = {
+    "all": True,
+    "frontal": True,
+    "parietal": True,
+    "occipital": True,
+    "temporal": True,
+}
+
+# Define what parcellations are part of which lobe, this is done according to Freesurfers documentation:
+# https://surfer.nmr.mgh.harvard.edu/fswiki/CorticalParcellation
+APARC_LOBES = {
+    "frontal": [
+        "superiorfrontal",
+        "rostralmiddlefrontal",
+        "caudalmiddlefrontal",
+        "parsopercularis",
+        "parstriangularis",
+        "parsorbitalis",
+        "lateralorbitofrontal",
+        "medialorbitofrontal",
+        "precentral",
+        "paracentral",
+        "frontalpole",
+    ],
+
+    "parietal": [
+        "superiorparietal",
+        "inferiorparietal",
+        "supramarginal",
+        "postcentral",
+        "precuneus",
+    ],
+
+    "occipital": [
+        "lateraloccipital",
+        "lingual",
+        "cuneus",
+        "pericalcarine",
+    ],
+
+    "temporal": [
+        "superiortemporal",
+        "middletemporal",
+        "inferiortemporal",
+        "bankssts",
+        "fusiform",
+        "transversetemporal",
+        "entorhinal",
+        "temporalpole",
+        "parahippocampal",
+    ],
+}
+
+
+PAS_COMPARISONS = {
+    "PAS 1 vs 2": (1, 2),
+    "PAS 2 vs 3": (2, 3),
+    "PAS 3 vs 4": (3, 4),
+    "PAS 1 vs 4": (1, 4),
+    #"ALL PAS": (1, 2, 3, 4), # four class 
+}
+
+TIME_WINDOWS = {
+    "VAN": (0.132, 0.320), # as per LAU's paper
+    "P3a": (0.324, 0.512), # as per LAU's paper
+}
+
+# If you add more it needs to be updated in 07_decoding.py to know what to do
+FEATURE_REPRESENTATIONS = {
+    "full": True,
+    "mean": True,
+}
+
+
+MODEL_VARIANTS = ("Fixed Logistic Regression", "Optimized Logistic Regression", "Optimized Linear SVC")
+
+# LAU uses L1-regularization = sparse weighting
+CLASSIFIERS = {
+    "Logistic Regression": LogisticRegression(
+        l1_ratio=1,
+        solver="liblinear", # 'saga' if multiclass e.g. ALL PAS: (1, 2, 3, 4)
+        C=1.0,
+        max_iter=20000,
+        class_weight="balanced",
+        random_state=RANDOM_STATE,
+    ),
+
+    "Linear SVC": LinearSVC(
+        penalty='l1',
+        dual=False,
+        max_iter=20000,
+        C=1.0,
+        class_weight="balanced",
+        random_state=RANDOM_STATE,
+    ),
+
+    #"RBF SVM": SVC(
+    #    kernel="rbf",
+    #    C=1.0,
+    #    gamma="scale",
+    #    class_weight="balanced",
+    #    random_state=RANDOM_STATE,
+    #),
+}
+
+C_GRID = [0.01, 0.1, 1.0]
+N_CV = 5
+N_INNER_CV = 3
+DECODING_PCA_N_COMPONENTS = 0.95
+CV_SCORING_METHOD = "balanced_accuracy"
+
+# Options:
+# "class_weighting" - Keep all trials, use class_weight="balanced"
+# "downsampling"   - Randomly reduce classes to equal trial counts (This is what Lau does)
+BALANCE_METHOD = "downsampling" #"class_weighting"
 
 
 # ------------------------------------------------------------------
@@ -162,6 +289,11 @@ fnames.add('sub_ica', '{meg_results_per_subject}/{subject}_ica_{l_freq}_{h_freq}
 fnames.add('sub_filtered_ica', '{meg_results_per_subject}/{subject}_filtered_ica_{l_freq}_{h_freq}_{method}.fif')
 fnames.add('epochs', '{meg_results_per_subject}/{subject}_EPOCHS_{EPOCHS_TMIN}_{EPOCHS_TMAX}_{BASELINE}_{DOWNSAMPLE_RATE}.fif')
 
+# Decoding
+fnames.add(
+    "decoding_results",
+    "{meg_results_per_subject}/decoding/{subject}_{balance_method}_decoding_results.joblib"
+)
 
 # Summaries of behav
 fnames.add(
@@ -174,6 +306,7 @@ fnames.add('reports', '{results}/reports')
 fnames.add('anatomy_report', '{reports}/{subject}/{subject}_anatomy_report.h5')
 fnames.add('preproc_report', '{reports}/{subject}/{subject}_preproc_report.h5')
 fnames.add('stcs_report', '{reports}/{subject}/{subject}_stcs_report.h5')
+fnames.add('decoding_report', '{reports}/{subject}/{subject}_{decoding_method}_{balance_method}_decoding_report.h5')
 # --------------------------- END OF RESULTS ---------------------------
 
 # --------------------------- START OF PIPELINE CONFIG ---------------------------
@@ -186,6 +319,7 @@ PIPELINE_STEPS = {
     4: "04_ica.py",
     5: "05_epochs.py",
     6: "06_stcs.py",
+    7: "07_decoding.py"
     # add more here when finished
 }
 
