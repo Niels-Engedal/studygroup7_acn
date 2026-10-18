@@ -13,6 +13,7 @@
 import sys
 sys.path.append("..") # Adds the scripts/ directory to the path
 
+import gc
 import argparse
 import mne
 
@@ -86,7 +87,7 @@ Single subject decoding of binary PAS comparisons by:
 
         # pick out the different data in it
         stcs = source_data["stcs"]
-        metadata = source_data.pop["metadata"].reset_index(drop=True)
+        metadata = source_data.pop("metadata").reset_index(drop=True)
         del source_data
         gc.collect()
 
@@ -119,7 +120,7 @@ Single subject decoding of binary PAS comparisons by:
 
     if decoding_space == "source":
         if len(selected_idx) == len(stcs): # don't filter if already done
-            stcs_subset == stcs
+            stcs_subset = stcs
             del stcs
         else:
             stcs_subset = [stcs[i] for i in selected_idx]
