@@ -70,7 +70,7 @@ if __name__ == "__main__":
         print(f"The maximum robust decimation factor of {max_decim} is used instead")
 
     # Fit ICA
-    ica = mne.preprocessing.ICA(n_components=meg_rank, random_state=RANDOM_STATE, method=ICA_METHOD, MAX_ICA_ITER)
+    ica = mne.preprocessing.ICA(n_components=meg_rank, random_state=RANDOM_STATE, method=ICA_METHOD, max_iter=MAX_ICA_ITER)
     ica.fit(raw_ica, decim=ica_decim)
 
     # ------------------------------------------------------------------
