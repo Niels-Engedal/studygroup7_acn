@@ -4,7 +4,7 @@ from mne.preprocessing import ICA, create_ecg_epochs, create_eog_epochs
 import sys 
 sys.path.append("..")
 
-from params import fnames, L_FREQ, H_FREQ, ICA_L_FREQ, FILT_METHOD, N_ICA_COMPONENTS, ICA_METHOD, RANDOM_STATE, ICA_DECIM, MAX_ICA_ITER
+from params import fnames, L_FREQ, H_FREQ, ICA_L_FREQ, FILT_METHOD, ICA_METHOD, RANDOM_STATE, ICA_DECIM, MAX_ICA_ITER
 from utils.argparser import setup_argparser
 from utils.logger import setup_report, save_report
 
@@ -35,8 +35,43 @@ if __name__ == "__main__":
 
     # TODO: we have no clear warning in the code or in the report whether it converged or not. 
         # It didn't for subject 0180 with default settings on 08/10/2026 ~13:30
-    ica = mne.preprocessing.ICA(n_components=N_ICA_COMPONENTS, random_state=RANDOM_STATE, method=ICA_METHOD)
-    ica.fit(raw_ica, decim=ICA_DECIM)
+
+    # Calculate emperical rank for n_components argument
+    rank_dict = mne.compute_rank(raw_ica, rank='info')
+    meg_rank = rank_dict['meg']
+    print(f"The rank of the MEG data for {subject} is {meg_rank}")
+    # choice of using emperical rank for n_components is based on:
+    # https://pubmed.ncbi.nlm.nih.gov/29526744/
+    # https://pmc.ncbi.nlm.nih.gov/articles/PMC10085851/
+
+
+    # Calculate max ICA decim
+    picks = mne.pick_types(raw_ica.info, meg=True, eeg=True, exclude='bads')
+    n_channels = len(picks)
+    n_times = raw.n_times [cite: 1]
+    k = 20
+    min_samples = k * (n_channels ** 2)
+    max_decim = n_times // min_samples
+
+    print(f"{subject} has {n_channels} good channels and {n_times} timepoints")
+    print(f"Minimum samples for stable ICA is {min_samples} resulting")
+    print(f"We therefore need a ICA decimation factor of below: {max_decim}")
+    # calculation is based on:
+    # 
+    
+    # Choose decim
+    if ICA_DECIM < max_decim:
+        ica_decim = ICA_DECIM 
+        print(f"ICA is run with robust decimation factor of {ICA_DECIM}")
+        print(f"The factor is specified manually in params.py")
+    else:
+        ica_decim = max_decim
+        print(f"The specified decimation factor of {ICA_DECIM} in params.py was too high")
+        print(f"The maximum robust decimation factor of {max_decim} is used instead")
+
+    # Fit ICA
+    ica = mne.preprocessing.ICA(n_components=meg_rank, random_state=RANDOM_STATE, method=ICA_METHOD, MAX_ICA_ITER)
+    ica.fit(raw_ica, decim=ica_decim)
 
     # ------------------------------------------------------------------
     # Find onsets of heart beats and blinks. Create epochs around them

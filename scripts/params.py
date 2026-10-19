@@ -54,11 +54,10 @@ EVENT_IDS = {
 }
 
 # ICA
-N_ICA_COMPONENTS = 20
-ICA_METHOD = "infomax"
+ICA_METHOD = "picard" # newer, faster, more stable algorithm
 RANDOM_STATE = 42
 ICA_DECIM = 10
-MAX_ICA_ITER = 2000
+MAX_ICA_ITER = 10000
 
 # ------------------------------------------------------------------
 # SOURCE MODELLING
