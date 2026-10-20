@@ -162,7 +162,8 @@ FEATURE_REPRESENTATIONS = {
 }
 
 
-MODEL_VARIANTS = ("Fixed Logistic Regression", "Optimized Logistic Regression", "Optimized Linear SVC")
+MODEL_VARIANTS = ["Optimized Logistic Regression"]
+ #("Fixed Logistic Regression", "Optimized Logistic Regression", "Optimized Linear SVC")
 
 # LAU uses L1-regularization = sparse weighting
 CLASSIFIERS = {
@@ -175,14 +176,14 @@ CLASSIFIERS = {
         random_state=RANDOM_STATE,
     ),
 
-    "Linear SVC": LinearSVC(
-        penalty='l1',
-        dual=False,
-        max_iter=20000,
-        C=1.0,
-        class_weight="balanced",
-        random_state=RANDOM_STATE,
-    ),
+#    "Linear SVC": LinearSVC(
+#        penalty='l1',
+#        dual=False,
+#        max_iter=20000,
+#        C=1.0,
+#        class_weight="balanced",
+#        random_state=RANDOM_STATE,
+#    ),
 
     #"RBF SVM": SVC(
     #    kernel="rbf",

@@ -5,10 +5,7 @@
 # TODOS:
 # TODO: Testing all the different confounders Lau reports
 # TODO: Figure out convergence issues / performance
-# TODO: Figure out how we want to save it, right now we do joblib, so it should be readable again easily.
 # TODO: Figure out how to do the group-level analysis on the classifiers accuracy as Lau does. (Probably separate script)
-# TODO: We need to figure out the 
-
 
 import sys
 sys.path.append("..") # Adds the scripts/ directory to the path
@@ -91,11 +88,12 @@ Single subject decoding of binary PAS comparisons by:
         del source_data
         gc.collect()
 
-        times = stcs[0].times
-
+        
         # Make sure the neural and metadata correspond
         if len(stcs) == 0 or len(stcs) != len(metadata):
             raise ValueError("Mismatch between STCs and metadata rows")
+
+        times = stcs[0].times
 
     else:
         epochs_path = fnames.epochs(subject=subject, EPOCHS_TMIN=EPOCHS_TMIN, EPOCHS_TMAX=EPOCHS_TMAX, BASELINE=BASELINE, DOWNSAMPLE_RATE=DOWNSAMPLE_RATE) 
@@ -119,13 +117,15 @@ Single subject decoding of binary PAS comparisons by:
     del metadata
 
     if decoding_space == "source":
-        if len(selected_idx) == len(stcs): # don't filter if already done
+        if len(selected_idx) == len(stcs):
+            # All trials were selected
             stcs_subset = stcs
-            del stcs
         else:
+            # Keep only the correct target trials
             stcs_subset = [stcs[i] for i in selected_idx]
-            del stcs, source_data 
-            gc.collect()
+
+        del stcs
+        gc.collect()
 
         first_stc = stcs_subset[0]
 
@@ -137,15 +137,21 @@ Single subject decoding of binary PAS comparisons by:
             ):
                 raise ValueError("STCs have inconsistent vertices or times")           
     else:
+        # Select only the correct target trials
         epochs_subset = epochs[selected_idx]
-        MEG_data = epochs_subset.get_data()
 
-        # drop the bads and pick only meg channels
-        epochs.drop_channels(epochs.info["bads"])
-        epochs.pick("meg")
+        # Drop bad channels and keep only MEG channels
+        epochs_subset.drop_channels(epochs_subset.info["bads"])
+        epochs_subset.pick("meg")
 
-        MEG_data = epochs.get_data(copy=False)
-        del epochs
+        # Extract neural data from the selected trials
+        MEG_data = epochs_subset.get_data(copy=True)
+
+        # Verify alignment with behavioral metadata
+        if MEG_data.shape[0] != len(metadata_subset):
+            raise ValueError("Mismatch between MEG trials and metadata rows")
+
+        del epochs, epochs_subset
         gc.collect()
 
     # =======================================
@@ -419,6 +425,8 @@ Single subject decoding of binary PAS comparisons by:
                             ])
 
                             if is_optimized:
+                                # We do nested cv due to guidance from sklearn:
+                                # https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html 
                                 estimator = GridSearchCV(
                                     estimator=pipeline,
                                     param_grid={
@@ -603,20 +611,25 @@ Single subject decoding of binary PAS comparisons by:
                     for source in active_sources
                 ])
 
-            baseline = matrices["Fixed Logistic Regression"]
+            #baseline = matrices["Fixed Logistic Regression"]
             optimized_lr = matrices["Optimized Logistic Regression"]
-            optimized_svc = matrices["Optimized Linear SVC"]
+            #optimized_svc = matrices["Optimized Linear SVC"]
 
             fig, axes = plt.subplots(
-                1, 3,
-                figsize=(15, max(4, len(active_sources) * 0.7 + 2)),
+                1, len(MODEL_VARIANTS),
+                figsize=(
+                    5 * len(MODEL_VARIANTS),
+                    max(4, len(active_sources) * 0.7 + 2)
+                ),
                 layout="constrained"
             )
 
+            axes = np.atleast_1d(axes)
+
             panels = [
-                (baseline, "Fixed Logistic Regression", "Blues", 0, 100),
+                #(baseline, "Fixed Logistic Regression", "Blues", 0, 100),
                 (optimized_lr, "Optimized Logistic Regression", "Blues", 0, 100),
-                (optimized_svc, "Optimized Linear SVC", "Blues", 0, 100)
+                #(optimized_svc, "Optimized Linear SVC", "Blues", 0, 100)
             ]
 
             for ax, (data, title, cmap, vmin, vmax) in zip(axes, panels):
