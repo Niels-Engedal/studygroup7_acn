@@ -48,7 +48,7 @@ if __name__ == "__main__":
     # Calculate max ICA decim
     picks = mne.pick_types(raw_ica.info, meg=True, eeg=True, exclude='bads')
     n_channels = len(picks)
-    n_times = raw.n_times [cite: 1]
+    n_times = raw_ica.n_times
     k = 20
     min_samples = k * (n_channels ** 2)
     max_decim = n_times // min_samples
@@ -83,7 +83,7 @@ if __name__ == "__main__":
     # ------------------------------------------------------------------
     # Find ICA components that correlate with heart beats.
     # ------------------------------------------------------------------
-    ecg_epochs.decimate(5)
+    ecg_epochs.decimate(ica_decim)
     ecg_epochs.load_data()
     ecg_epochs.apply_baseline((None, None))
     ecg_inds, ecg_scores = ica.find_bads_ecg(ecg_epochs, method="ctps")
@@ -94,7 +94,7 @@ if __name__ == "__main__":
     # Find ICA components that correlate with eye movement
     # ------------------------------------------------------------------
     
-    eog_epochs.decimate(5)
+    eog_epochs.decimate(ica_decim)
     eog_epochs.load_data()
     eog_epochs.apply_baseline((None, None))
     eog_inds, eog_scores = ica.find_bads_eog(eog_epochs)
