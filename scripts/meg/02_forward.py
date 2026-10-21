@@ -4,7 +4,7 @@ import sys
 sys.path.append("..")
 
 import mne
-from params import fnames, SRC_SPACING, VOL_SPACING, DATES
+from params import fnames, SRC_SPACING, VOL_SPACING, DATES, FWD_MINDIST
 from utils.argparser import setup_argparser
 from utils.logger import setup_report, save_report
 
@@ -122,7 +122,8 @@ if __name__ == "__main__":
         forward_surface = mne.make_forward_solution(
             info, trans=trans,
             src=src, bem=bem_sol, meg=True, eeg=False, 
-            mindist=1.0, n_jobs=4,
+            mindist=FWD_MINDIST, n_jobs=-1,
+            ignore_ref = False # uses reference channels if available TODO don't think MEGIN has that, we can doublecheck or delete this comment
             )
         
         fwd_path = fnames.forward_model(subject=subject, src_info=src_info)
