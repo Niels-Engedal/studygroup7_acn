@@ -18,7 +18,6 @@ if __name__ == "__main__":
     subject = args.subject
     plot_bad_channels = args.plot_bad_channels
 
-
     # ------------------------------------------------------------------
     # Get subject-specific information
     # ------------------------------------------------------------------
@@ -59,11 +58,18 @@ if __name__ == "__main__":
     )
     
     # ------------------------------------------------------------------
+    # Pick channels to filter
+    # ------------------------------------------------------------------
+    picks_to_filter = mne.pick_types(
+        raw.info, meg=True, eeg=True, eog=True, ecg=True, exclude=[]
+    )
+
+    # ------------------------------------------------------------------
     # Apply standard bandpass filter
     # ------------------------------------------------------------------
     print(f"[03_filter.py]: Creating filtered data for standard bandpass filter\n")
     raw_filtered = raw.copy()
-    raw_filtered.filter(L_FREQ, H_FREQ, method=FILT_METHOD)
+    raw_filtered.filter(L_FREQ, H_FREQ, method=FILT_METHOD, picks=picks_to_filter, phase="zero", n_jobs=-1)
 
     # save the filtered data
     filtered_path = fnames.sub_filtered(subject=subject, l_freq=L_FREQ, h_freq=H_FREQ, method=FILT_METHOD)
