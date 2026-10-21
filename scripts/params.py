@@ -26,9 +26,19 @@ DATES = {
     "0195": "20260910_000000",
 }
 
+# Forward modelling
+FWD_MINDIST = 5.0 
+# Default mindist and best practice for ico=4
+# https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2018.00530/full
+# https://mne.tools/mne-biomag-group-demo
+
 ## Filtering
 L_FREQ = 0.1 # Lau has his at 0.5 Hz if I read it correctly!
 H_FREQ = 40 # Lau has his at 15 Hz if I read it correctly!
+
+# Justifycation for filter choices:
+# https://www.sciencedirect.com/science/article/pii/S0165027021000157
+
 ICA_L_FREQ = 1
 FILT_METHOD = "fir"
 
@@ -62,6 +72,8 @@ MAX_ICA_ITER = 10000
 # ------------------------------------------------------------------
 # SOURCE MODELLING
 # ------------------------------------------------------------------
+SINGLE_LAYER_BEM = True
+
 SRC_SPACING = "oct6"
 VOL_SPACING = 10
 SUBJECT_TO = "fsaverage"
