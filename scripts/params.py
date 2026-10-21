@@ -45,8 +45,10 @@ FILT_METHOD = "fir"
 ## Epoching
 EPOCHS_TMIN = -0.2
 EPOCHS_TMAX = 0.7
-BASELINE = (None, 0) # from tmin to time of stimulation
-DOWNSAMPLE_RATE = 250
+BASELINE = None 
+# Baseline before: (None, 0) # from tmin to time of stimulation
+# Baseline now: no baseline correction as it is redundant and can be harmfull with high-pass filter
+DOWNSAMPLE_RATE = 100 # less timepoint features and more is not necessary with low-pass of 40 hz
 EVENTS_MIN_DURATION = 0.002
 
 EVENT_IDS = {
@@ -73,6 +75,7 @@ MAX_ICA_ITER = 10000
 # SOURCE MODELLING
 # ------------------------------------------------------------------
 SINGLE_LAYER_BEM = True
+USE_VOLUME_SOURCES = False 
 
 SRC_SPACING = "oct6"
 VOL_SPACING = 10
@@ -89,7 +92,7 @@ src_info = {
 # MNE
 # ------------------------------------------------------------------
 MINIMUM_NORM_METHOD = "sLORETA" # Changed from MNE, as sLORETA minimized depth bias
-SNR = 1 # SNR ratio for regularization on noisy single trials (epochs) 
+LAMDA2_SNR = 1 # SNR ratio for regularization on noisy single trials (epochs) 
         # was 9 before, which is common for averaged evoked responses
 
 # ------------------------------------------------------------------
