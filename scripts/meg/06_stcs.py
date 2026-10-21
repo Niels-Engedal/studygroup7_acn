@@ -7,7 +7,7 @@ from pathlib import Path
 import pickle
 import numpy as np
 
-from params import EPOCHS_TMIN, EPOCHS_TMAX, BASELINE, DOWNSAMPLE_RATE, MINIMUM_NORM_METHOD, src_info, fnames, LAMBDA2_SNR
+from params import EPOCHS_TMIN, EPOCHS_TMAX, BASELINE, DOWNSAMPLE_RATE, MINIMUM_NORM_METHOD, src_info, fnames, LAMBDA2_SNR, SUBJECT_TO
 from utils.argparser import setup_argparser
 from utils.logger import setup_report, save_report
 
@@ -42,7 +42,7 @@ if __name__ == "__main__":
     # ------------------------------------------------------------------
     # Compute noise covariance and save to report
     # ------------------------------------------------------------------    
-    noise_cov = mne.compute_covariance(inst=epochs, tmin=None, tmax=0)
+    noise_cov = mne.compute_covariance(inst=epochs, tmin=None, tmax=0, method='auto')
     # noise_cov.plot(epochs.info) commented out to reduce RAM usage, no background plotting
     # see figure in the report instead, the noise covariance matrix is added below
     report.add_covariance(
