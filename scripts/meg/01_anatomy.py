@@ -4,7 +4,7 @@ from pathlib import Path
 import sys 
 sys.path.append("..")
 
-from params import SRC_SPACING, VOL_SPACING, SUBJECT_TO, fnames
+from params import SRC_SPACING, VOL_SPACING, SUBJECT_TO, fnames, SINGLE_LAYER_BEM
 from utils.argparser import setup_argparser
 from utils.logger import setup_report, save_report
 
@@ -25,11 +25,16 @@ if __name__ == "__main__":
     bem_file = fnames.bem_model(subject=subject)
     bem_sol_file = fnames.bem_sol(subject=subject)
     
-    try:
-        model = mne.make_bem_model(subject, subjects_dir=fnames.freesurfer)
-    except(RuntimeError):
+    if SINGLE_LAYER_BEM == True:
         model = mne.make_bem_model(subject, subjects_dir=fnames.freesurfer, conductivity=(0.3,))
-    
+    elif SINGLE_LAYER_BEM == False:
+        try:
+            model = mne.make_bem_model(subject, subjects_dir=fnames.freesurfer)
+        except(RuntimeError):
+            model = mne.make_bem_model(subject, subjects_dir=fnames.freesurfer, conductivity=(0.3,))
+    else:
+        print("SINGLE_LAYER_BEM is not imported from or specified properly in params.py")
+
     bem_file.parent.mkdir(parents=True, exist_ok=True)
 
     mne.write_bem_surfaces(bem_file, model, overwrite=True)
@@ -75,7 +80,6 @@ if __name__ == "__main__":
             src_vol_path,
             src_combined_path
         ]
-
 
         for src_to_path, src_from_path in zip(paths_subject_to, paths_subject_from):
             src_to = mne.read_source_spaces(src_to_path)
