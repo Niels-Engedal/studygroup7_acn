@@ -61,7 +61,7 @@ if __name__ == "__main__":
     # Pick channels to filter
     # ------------------------------------------------------------------
     picks_to_filter = mne.pick_types(
-        raw.info, meg=True, eeg=True, eog=True, ecg=True, exclude=[]
+        raw.info, meg=True, eeg=False, eog=True, ecg=True, exclude=[]
     )
 
     # ------------------------------------------------------------------
@@ -93,7 +93,7 @@ if __name__ == "__main__":
     raw_ica = raw.copy()
     
     # filter the data between ICA_L_FREQ and H_FREQ
-    raw_ica.filter(ICA_L_FREQ, H_FREQ, method=FILT_METHOD)
+    raw_ica.filter(ICA_L_FREQ, H_FREQ, method=FILT_METHOD, picks=picks_to_filter, n_jobs=-1)
 
     # create a filepath 
     # TODO: # We can improve the code by using an appropriate _STR version for floats to avoid violating mne naming conventions
