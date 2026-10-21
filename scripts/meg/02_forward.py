@@ -4,17 +4,17 @@ import sys
 sys.path.append("..")
 
 import mne
-from params import fnames, SRC_SPACING, VOL_SPACING, DATES, FWD_MINDIST
+from params import fnames, SRC_SPACING, VOL_SPACING, DATES, FWD_MINDIST, SUBJECT_TO, USE_VOLUME_SOURCES
 from utils.argparser import setup_argparser
 from utils.logger import setup_report, save_report
 
 import mne
 import matplotlib.pyplot as plt
 import numpy as np
-from mne.transforms import apply_trans
+from mne.transforms import apply_trans, _ensure_trans
 
 
-def plot_3d_surface_alignment(info, bem_file, trans, surfaces=["head"], save_path=None):
+def plot_3d_surface_alignment(info, bem_file, trans, surfaces=["brain","head"], save_path=None):
     """
     Save a 3D matplotlib plot of sensors and head surfaces.
     """
@@ -52,8 +52,9 @@ def plot_3d_surface_alignment(info, bem_file, trans, surfaces=["head"], save_pat
     meg_picks = mne.pick_types(info, meg=True, eeg=False)
     sensor_coords = np.array([info['chs'][i]['loc'][:3] for i in meg_picks])
 
+    head_mri_t = _ensure_trans(trans, 'head', 'mri')
     sensor_coords_mri = apply_trans(info['dev_head_t'], sensor_coords)
-    sensor_coords_mri = apply_trans(trans, sensor_coords_mri)
+    sensor_coords_mri = apply_trans(head_mri_t, sensor_coords_mri)
     for ax in axes:
         ax.scatter(sensor_coords_mri[:,0], sensor_coords_mri[:,1], sensor_coords_mri[:,2],
                c='forestgreen', s=15, label='MEG sensors')
@@ -98,21 +99,26 @@ if __name__ == "__main__":
     # ------------------------------------------------------------------
     # Plot alignment
     # ------------------------------------------------------------------
-    fig = plot_3d_surface_alignment(info, fnames.bem_sol(subject=subject), trans, surfaces=["head"])
+    fig = plot_3d_surface_alignment(info, fnames.bem_sol(subject=subject), trans, surfaces=["brain","head"])
     report.add_figure(fig, title="3D surface alignment", caption="Alignment of MEG sensors with surfaces.", section="Anatomy", replace=True)
 
-
-    paths_src = [
-        fnames.src_surface(subject=subject, surf_spacing=SRC_SPACING), 
-        fnames.src_volume(subject=subject, vol_spacing=VOL_SPACING), 
-        fnames.src_combined(subject=subject, surf_spacing=SRC_SPACING, vol_spacing=VOL_SPACING)
-    ]
+    paths_src = [fnames.src_surface(subject=subject, surf_spacing=SRC_SPACING)]
+    paths_subject_to = [fnames.src_surface(subject=SUBJECT_TO, surf_spacing=SRC_SPACING)]
+    if USE_VOLUME_SOURCES:
+        paths_src.extend([
+            fnames.src_volume(subject=subject, vol_spacing=VOL_SPACING), 
+            fnames.src_combined(subject=subject, surf_spacing=SRC_SPACING, vol_spacing=VOL_SPACING)
+        ])
+        paths_subject_to.extend([
+            fnames.src_volume(subject=SUBJECT_TO, vol_spacing=VOL_SPACING), 
+            fnames.src_combined(subject=SUBJECT_TO, surf_spacing=SRC_SPACING, vol_spacing=VOL_SPACING)
+        ])
     
     # ------------------------------------------------------------------
-    # Computing forward(s)
+    # Computing forward(s) and morph(s) to fsaverage
     # ------------------------------------------------------------------
 
-    for src_path in paths_src:
+    for src_path, src_to_path in zip(paths_src, paths_subject_to):
         src_info = src_path.name.replace("-src.fif", "")
         src_info = src_info.replace(f"{subject}_", "")
 
@@ -122,13 +128,26 @@ if __name__ == "__main__":
         forward_surface = mne.make_forward_solution(
             info, trans=trans,
             src=src, bem=bem_sol, meg=True, eeg=False, 
-            mindist=FWD_MINDIST, n_jobs=-1,
-            ignore_ref = False # uses reference channels if available TODO don't think MEGIN has that, we can doublecheck or delete this comment
+            mindist=FWD_MINDIST, n_jobs=-1, 
             )
         
         fwd_path = fnames.forward_model(subject=subject, src_info=src_info)
         mne.write_forward_solution(fwd_path, forward_surface, overwrite=True)
 
         report.add_forward(forward_surface, title=f"Forward solution for {src_info} source space", section="Forward modeling", replace=True)
+
+        # compute morphs
+        if subject != SUBJECT_TO:
+            src_to = mne.read_source_spaces(src_to_path)
+            morph = mne.compute_source_morph(
+                forward_surface['src'],
+                subject_from=subject,
+                subject_to=SUBJECT_TO,
+                src_to=src_to,
+                subjects_dir=fnames.freesurfer,
+                verbose=False,
+            )
+            morph_path = fnames.morph(subject=subject, src_info=src_info, subject_to=SUBJECT_TO)
+            morph.save(morph_path, overwrite=True)
         
     save_report(report, report_path)
