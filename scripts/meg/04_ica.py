@@ -46,7 +46,7 @@ if __name__ == "__main__":
 
 
     # Calculate max ICA decim
-    picks = mne.pick_types(raw_ica.info, meg=True, eeg=True, exclude='bads')
+    picks = mne.pick_types(raw_ica.info, meg=True, eeg=False, exclude='bads')
     n_channels = len(picks)
     n_times = raw_ica.n_times
     k = 20
@@ -56,8 +56,6 @@ if __name__ == "__main__":
     print(f"{subject} has {n_channels} good channels and {n_times} timepoints")
     print(f"Minimum samples for stable ICA is {min_samples} resulting")
     print(f"We therefore need a ICA decimation factor of below: {max_decim}")
-    # calculation is based on:
-    # 
     
     # Choose decim
     if ICA_DECIM < max_decim:
