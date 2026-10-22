@@ -1,3 +1,4 @@
+import numpy as np
 from pathlib import Path
 from utils.fnames import FileNames
 from sklearn.linear_model import LogisticRegression
@@ -208,7 +209,7 @@ CLASSIFIERS = {
     #),
 }
 
-C_GRID = [0.01, 0.1, 1.0]
+C_GRID = np.logspace(-4, 4, 10)
 N_CV = 5
 N_INNER_CV = 3
 DECODING_PCA_N_COMPONENTS = 0.95

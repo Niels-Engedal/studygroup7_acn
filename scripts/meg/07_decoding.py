@@ -19,8 +19,7 @@ import mne
 
 from params import (fnames, EPOCHS_TMIN, EPOCHS_TMAX, BASELINE, DOWNSAMPLE_RATE, N_CV, CLASSIFIERS,
 TIME_WINDOWS, FEATURE_REPRESENTATIONS, CV_SCORING_METHOD, DECODING_N_JOBS, DECODING_VERBOSE, PAS_COMPARISONS, BALANCE_METHOD,
-FEATURE_SOURCES, APARC_LOBES, SUBJECT_TO, RANDOM_STATE, C_GRID, N_INNER_CV, DECODING_PCA_N_COMPONENTS, MODEL_VARIANTS,
-DECODING_N_JOBS_INNER)
+FEATURE_SOURCES, APARC_LOBES, SUBJECT_TO, RANDOM_STATE, N_INNER_CV, DECODING_PCA_N_COMPONENTS, MODEL_VARIANTS,C_GRID, DECODING_N_JOBS_INNER)
 from utils.argparser import setup_argparser
 from utils.logger import setup_report, save_report
 from utils.regress_out_contrast import RegressOutContrast
@@ -35,7 +34,7 @@ from joblib import dump # to save model results
 from pathlib import Path
 import pickle as pkl
 
-from sklearn.linear_model import LogisticRegression
+from sklearn.linear_model import LogisticRegression, LogisticRegressionCV
 from sklearn.svm import LinearSVC
 from sklearn.model_selection import StratifiedKFold, cross_validate, GridSearchCV
 from sklearn.decomposition import PCA
@@ -215,6 +214,8 @@ Single subject decoding of binary PAS comparisons by:
     # =======================================
     # CLASSIFICATION
     # =======================================
+    c_grid = C_GRID
+    
     n_configs = (
         len(active_sources)
         * len(PAS_COMPARISONS)
@@ -395,15 +396,34 @@ Single subject decoding of binary PAS comparisons by:
                                 f"{window_name} | {feature_name}"
                             )
 
-                            # Number of neural features (excluding contrast)
+                            # Number of features
                             n_features = X.shape[1] - 1
-
                             
                             # Select classifier architecture
                             is_optimized = clf_name.startswith("Optimized")
                             model_name = ("Linear SVC" if clf_name == "Optimized Linear SVC" else "Logistic Regression")
                             
-                            clf_current = clone(CLASSIFIERS[model_name])
+                            if clf_name == "Optimized Logistic Regression":
+                                lr = CLASSIFIERS["Logistic Regression"]
+                                clf_current = LogisticRegressionCV(
+                                    cv=inner_cv,
+                                    Cs=c_grid,
+                                    scoring=CV_SCORING_METHOD,
+                                    solver=lr.solver,
+                                    penalty=lr.penalty,
+                                    l1_ratios=(0,),
+                                    max_iter=lr.max_iter,
+                                    class_weight=None if BALANCE_METHOD == "downsampling" else lr.class_weight,
+                                    n_jobs = DECODING_N_JOBS_INNER,
+                                    random_state=RANDOM_STATE,
+                                    refit=True,
+                                    use_legacy_attributes=False # toggled off to match forward compatiable code later, 
+                                                                # that caused a cluttering warning before
+                                )
+                            else:
+                                clf_current = clone(CLASSIFIERS[model_name])
+                                if BALANCE_METHOD == "downsampling":
+                                    clf_current.set_params(class_weight=None)
 
                             # Depending on which balancing method we chose, disable class_weight in classifier
                             if BALANCE_METHOD == "downsampling":
@@ -418,11 +438,11 @@ Single subject decoding of binary PAS comparisons by:
                                 ("clf", clf_current)
                             ])
 
-                            if is_optimized:
+                            if clf_name == "Optimized Linear SVC":
                                 estimator = GridSearchCV(
                                     estimator=pipeline,
                                     param_grid={
-                                        "clf__C": C_GRID,
+                                        "clf__C": c_grid,
                                         #"pca": [
                                         #    "passthrough", # no PCA
                                         #    # vs with PCA:
@@ -479,24 +499,33 @@ Single subject decoding of binary PAS comparisons by:
 
                                 best = (
                                     fitted.best_estimator_
-                                    if is_optimized
+                                    if isinstance(fitted, GridSearchCV)
                                     else fitted
                                 )
 
                                 best_clf = best.named_steps["clf"]
                                 best_pca = best.named_steps["pca"]
 
+                                if isinstance(best_clf, LogisticRegressionCV): #asks whether best_clf is of type LogisticRegressionCV
+                                    best_c = float(np.atleast_1d(best_clf.C_)[0])
+                                    c_idx = int(np.argmin(np.abs(best_clf.Cs_ - best_c)))
+                                    inner_score = float(best_clf.scores_[..., c_idx].mean()) 
+                                elif isinstance(fitted, GridSearchCV):
+                                    best_c = float(best_clf.C)
+                                    inner_score = float(fitted.best_score_)
+                                else:
+                                    best_c = float(best_clf.C)
+                                    inner_score = None
+
                                 selected_models[key].append({
                                     "classifier": type(best_clf).__name__,
-                                    "C": float(best_clf.C),
+                                    "C": best_c,
                                     "pca": "off" if best_pca == "passthrough" else "95%",
                                     "n_components": (
                                         None if best_pca == "passthrough"
                                         else int(best_pca.n_components_)
                                     ),
-                                    "inner_cv_score": (
-                                        float(fitted.best_score_) if is_optimized else None
-                                    )
+                                    "inner_cv_score": inner_score
                                 })
 
                             # Generate classification report
@@ -520,6 +549,9 @@ Single subject decoding of binary PAS comparisons by:
                                 f"  Std: +/- {scores_cv.std():.3f}\n"
                                 f"  Mean fit time: {cv_results['fit_time'].mean():.1f}s\n"
                                 f"  Max fit time: {cv_results['fit_time'].max():.1f}s\n"
+                                f"  Classifier uses {n_features}\n"
+                                f"  c_grid: {c_grid}\n"
+                                f"  best_c: {best_c}\n"
                                 f"\n{clf_report}"
                             )
 
@@ -545,7 +577,7 @@ Single subject decoding of binary PAS comparisons by:
                                         "selected_models": selected_models,
                                         "summary_rows": summary_rows,
                                         "model_variants": MODEL_VARIANTS,
-                                        "c_grid": C_GRID,
+                                        "c_grid": c_grid,
                                         "inner_n_cv": inner_cv.n_splits,
                                         "random_state": RANDOM_STATE,
                                         "completed_configs": len(summary_rows),
