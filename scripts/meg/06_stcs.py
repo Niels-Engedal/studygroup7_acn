@@ -20,7 +20,7 @@ if __name__ == "__main__":
     # Prepare paths
     # ------------------------------------------------------------------
     fwd_path = fnames.forward_model(subject=subject, src_info=src_info["surface"])
-    morph_path = fnames.morph(subject=subject, src_info=src_info["surface"])
+    morph_path = fnames.morph(subject=subject, src_info=src_info["surface"], subject_to=SUBJECT_TO)
     epochs_path = fnames.epochs(subject=subject, EPOCHS_TMIN=EPOCHS_TMIN, EPOCHS_TMAX=EPOCHS_TMAX, BASELINE=BASELINE, DOWNSAMPLE_RATE=DOWNSAMPLE_RATE) 
     
     # ------------------------------------------------------------------
