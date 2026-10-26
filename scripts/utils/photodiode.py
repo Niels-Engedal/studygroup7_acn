@@ -186,10 +186,6 @@ def adjust_timing_of_events_photodiode(raw, events, event_id, photodiode_ch_name
 
     return adjusted_events
 
-
-import numpy as np
-
-
 def estimate_stimulus_durations(
     raw,
     events,
