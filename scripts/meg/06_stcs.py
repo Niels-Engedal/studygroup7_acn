@@ -7,7 +7,7 @@ from pathlib import Path
 import pickle
 import numpy as np
 
-from params import EPOCHS_TMIN, EPOCHS_TMAX, BASELINE, DOWNSAMPLE_RATE, MINIMUM_NORM_METHOD, src_info, fnames, LAMBDA2_SNR
+from params import EPOCHS_TMIN, EPOCHS_TMAX, BASELINE, DOWNSAMPLE_RATE, MINIMUM_NORM_METHOD, src_info, fnames, LAMBDA2_SNR, SUBJECT_TO
 from utils.argparser import setup_argparser
 from utils.logger import setup_report, save_report
 
@@ -20,7 +20,7 @@ if __name__ == "__main__":
     # Prepare paths
     # ------------------------------------------------------------------
     fwd_path = fnames.forward_model(subject=subject, src_info=src_info["surface"])
-    morph_path = fnames.morph(subject=subject, src_info=src_info["surface"])
+    morph_path = fnames.morph(subject=subject, src_info=src_info["surface"], subject_to=SUBJECT_TO)
     epochs_path = fnames.epochs(subject=subject, EPOCHS_TMIN=EPOCHS_TMIN, EPOCHS_TMAX=EPOCHS_TMAX, BASELINE=BASELINE, DOWNSAMPLE_RATE=DOWNSAMPLE_RATE) 
     
     # ------------------------------------------------------------------
@@ -42,7 +42,7 @@ if __name__ == "__main__":
     # ------------------------------------------------------------------
     # Compute noise covariance and save to report
     # ------------------------------------------------------------------    
-    noise_cov = mne.compute_covariance(inst=epochs, tmin=None, tmax=0)
+    noise_cov = mne.compute_covariance(inst=epochs, tmin=None, tmax=0, method='auto')
     # noise_cov.plot(epochs.info) commented out to reduce RAM usage, no background plotting
     # see figure in the report instead, the noise covariance matrix is added below
     report.add_covariance(

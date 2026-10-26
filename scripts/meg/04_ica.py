@@ -8,6 +8,8 @@ from params import fnames, L_FREQ, H_FREQ, ICA_L_FREQ, FILT_METHOD, ICA_METHOD, 
 from utils.argparser import setup_argparser
 from utils.logger import setup_report, save_report
 
+from sklearn.decomposition import PCA
+from sklearn.preprocessing import StandardScaler
 
 if __name__ == "__main__":
     parser = setup_argparser(description="Run ICA decomposition of the data and identify artefact components", subject=True)
@@ -40,24 +42,43 @@ if __name__ == "__main__":
     rank_dict = mne.compute_rank(raw_ica, rank='info')
     meg_rank = rank_dict['meg']
     print(f"The rank of the MEG data for {subject} is {meg_rank}")
-    # choice of using emperical rank for n_components is based on:
+
+    # Choice of using emperical rank for n_components is based on:
     # https://pubmed.ncbi.nlm.nih.gov/29526744/
     # https://pmc.ncbi.nlm.nih.gov/articles/PMC10085851/
+    # Full after MaxFilter is therefore not used yet, as we have to do MaxFilter before,
+    # which requires a few files.
+    # Above is therefore not used yet, possible TODO - if we can get files.
+    # Instead n_components is estimated as follows in the section below:
 
+    # Calculate n_components
+    picks = mne.pick_types(raw_ica.info, meg=True, eeg=False, exclude='bads')
+    X = StandardScaler().fit_transform(raw_ica.get_data(picks=picks).T)
+    n_components = PCA(n_components=0.95).fit(X).n_components_
+    print(f"{n_components} components explain 95% of the variance")
+    # The above still results in too many components, risk oversplitting
+    # It is therefore hardcoded to 40 components for now subject to
+    # change if we can get the necessary files, possible TODO - update!
 
-    # Calculate max ICA decim
-    picks = mne.pick_types(raw_ica.info, meg=True, eeg=True, exclude='bads')
+    # Hard code n_components
+    n_components = 40 #
+    print(f"{n_components} components is choosen manually as the above risk oversplitting") # TODO, possible update!
+    pca = PCA(n_components=n_components).fit(X)
+    variance_explained_by_n_components = pca.explained_variance_ratio_.sum()
+    print(f"{n_components} explains {variance_explained_by_n_components} variance")
+
+    # Calculate max decim
     n_channels = len(picks)
-    n_times = raw.n_times [cite: 1]
-    k = 20
-    min_samples = k * (n_channels ** 2)
+    n_times = raw_ica.n_times
+    k = 20 # conservative k
+    min_samples = k * (n_components ** 2)
     max_decim = n_times // min_samples
 
     print(f"{subject} has {n_channels} good channels and {n_times} timepoints")
+    print(f"{n_components} components is used for the decimation factor calculation")
+    print(f"Along with a conservative k={k}")
     print(f"Minimum samples for stable ICA is {min_samples} resulting")
     print(f"We therefore need a ICA decimation factor of below: {max_decim}")
-    # calculation is based on:
-    # 
     
     # Choose decim
     if ICA_DECIM < max_decim:
@@ -70,7 +91,7 @@ if __name__ == "__main__":
         print(f"The maximum robust decimation factor of {max_decim} is used instead")
 
     # Fit ICA
-    ica = mne.preprocessing.ICA(n_components=meg_rank, random_state=RANDOM_STATE, method=ICA_METHOD, max_iter=MAX_ICA_ITER)
+    ica = mne.preprocessing.ICA(n_components=n_components, rng=RANDOM_STATE, method=ICA_METHOD, max_iter=MAX_ICA_ITER)
     ica.fit(raw_ica, decim=ica_decim)
 
     # ------------------------------------------------------------------
@@ -83,7 +104,7 @@ if __name__ == "__main__":
     # ------------------------------------------------------------------
     # Find ICA components that correlate with heart beats.
     # ------------------------------------------------------------------
-    ecg_epochs.decimate(5)
+    ecg_epochs.decimate(ica_decim)
     ecg_epochs.load_data()
     ecg_epochs.apply_baseline((None, None))
     ecg_inds, ecg_scores = ica.find_bads_ecg(ecg_epochs, method="ctps")
@@ -94,7 +115,7 @@ if __name__ == "__main__":
     # Find ICA components that correlate with eye movement
     # ------------------------------------------------------------------
     
-    eog_epochs.decimate(5)
+    eog_epochs.decimate(ica_decim)
     eog_epochs.load_data()
     eog_epochs.apply_baseline((None, None))
     eog_inds, eog_scores = ica.find_bads_eog(eog_epochs)

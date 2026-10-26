@@ -4,7 +4,7 @@ from pathlib import Path
 import sys 
 sys.path.append("..")
 
-from params import SRC_SPACING, VOL_SPACING, SUBJECT_TO, fnames
+from params import SRC_SPACING, VOL_SPACING, SUBJECT_TO, fnames, SINGLE_LAYER_BEM, USE_VOLUME_SOURCES
 from utils.argparser import setup_argparser
 from utils.logger import setup_report, save_report
 
@@ -25,11 +25,16 @@ if __name__ == "__main__":
     bem_file = fnames.bem_model(subject=subject)
     bem_sol_file = fnames.bem_sol(subject=subject)
     
-    try:
-        model = mne.make_bem_model(subject, subjects_dir=fnames.freesurfer)
-    except(RuntimeError):
+    if SINGLE_LAYER_BEM == True:
         model = mne.make_bem_model(subject, subjects_dir=fnames.freesurfer, conductivity=(0.3,))
-    
+    elif SINGLE_LAYER_BEM == False:
+        try:
+            model = mne.make_bem_model(subject, subjects_dir=fnames.freesurfer)
+        except(RuntimeError):
+            model = mne.make_bem_model(subject, subjects_dir=fnames.freesurfer, conductivity=(0.3,))
+    else:
+        print("SINGLE_LAYER_BEM is not imported from or specified properly in params.py")
+
     bem_file.parent.mkdir(parents=True, exist_ok=True)
 
     mne.write_bem_surfaces(bem_file, model, overwrite=True)
@@ -45,56 +50,19 @@ if __name__ == "__main__":
     
     # surface
     src_surf_path = fnames.src_surface(subject=subject, surf_spacing=SRC_SPACING)
-    src_surf = mne.setup_source_space(subject, spacing=SRC_SPACING, subjects_dir=fnames.freesurfer)
+    src_surf = mne.setup_source_space(subject, spacing=SRC_SPACING, subjects_dir=fnames.freesurfer, n_jobs=-1)
     mne.write_source_spaces(src_surf_path, src_surf, overwrite=True)
 
-    # volume source space
-    src_vol_path = fnames.src_volume(subject=subject, vol_spacing=VOL_SPACING)
-    src_vol = mne.setup_volume_source_space(subject, subjects_dir=fnames.freesurfer, pos=VOL_SPACING, bem=bem_sol)
-    mne.write_source_spaces(src_vol_path, src_vol, overwrite=True)
+    if USE_VOLUME_SOURCES == True:
+        # volume source space
+        src_vol_path = fnames.src_volume(subject=subject, vol_spacing=VOL_SPACING)
+        src_vol = mne.setup_volume_source_space(subject, subjects_dir=fnames.freesurfer, pos=VOL_SPACING, bem=bem_sol)
+        mne.write_source_spaces(src_vol_path, src_vol, overwrite=True)
 
-    # combined surface and volume source space 
-    src_combined_path = fnames.src_combined(subject=subject, surf_spacing=SRC_SPACING, vol_spacing=VOL_SPACING)
-    src_combined = src_surf + src_vol
-    mne.write_source_spaces(src_combined_path, src_combined, overwrite=True)
-    
-
-    # ------------------------------------------------------------------
-    # Compute morphs to fsaverage and save
-    # ------------------------------------------------------------------
-    if not subject == SUBJECT_TO:
-    
-        paths_subject_to = [
-            fnames.src_surface(subject=SUBJECT_TO, surf_spacing=SRC_SPACING), 
-            fnames.src_volume(subject=SUBJECT_TO, vol_spacing=VOL_SPACING), 
-            fnames.src_combined(subject=SUBJECT_TO, surf_spacing=SRC_SPACING, vol_spacing=VOL_SPACING)
-        ]
-
-        paths_subject_from = [
-            src_surf_path,
-            src_vol_path,
-            src_combined_path
-        ]
-
-
-        for src_to_path, src_from_path in zip(paths_subject_to, paths_subject_from):
-            src_to = mne.read_source_spaces(src_to_path)
-            src_from = mne.read_source_spaces(src_from_path)
-            
-            morph = mne.compute_source_morph(
-                src_from,
-                subject_from=subject,
-                subject_to=SUBJECT_TO,
-                src_to=src_to,
-                subjects_dir=fnames.freesurfer,
-                verbose=False,
-            )
-
-            src_info = src_from_path.name.replace("-src.fif", "")
-            src_info = src_info.replace(f"{subject}_", "")
-
-            morph_path = fnames.morph(subject=subject, src_info=src_info, subject_to=SUBJECT_TO)
-            morph.save(morph_path, overwrite=True)
+        # combined surface and volume source space 
+        src_combined_path = fnames.src_combined(subject=subject, surf_spacing=SRC_SPACING, vol_spacing=VOL_SPACING)
+        src_combined = src_surf + src_vol
+        mne.write_source_spaces(src_combined_path, src_combined, overwrite=True)
 
     # ------------------------------------------------------------------
     # Save report

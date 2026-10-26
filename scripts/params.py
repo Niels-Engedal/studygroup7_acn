@@ -1,3 +1,4 @@
+import numpy as np
 from pathlib import Path
 from utils.fnames import FileNames
 from sklearn.linear_model import LogisticRegression
@@ -26,17 +27,29 @@ DATES = {
     "0195": "20260910_000000",
 }
 
+# Forward modelling
+FWD_MINDIST = 5.0 
+# Default mindist and best practice for ico=4
+# https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2018.00530/full
+# https://mne.tools/mne-biomag-group-demo
+
 ## Filtering
 L_FREQ = 0.1 # Lau has his at 0.5 Hz if I read it correctly!
 H_FREQ = 40 # Lau has his at 15 Hz if I read it correctly!
+
+# Justifycation for filter choices:
+# https://www.sciencedirect.com/science/article/pii/S0165027021000157
+
 ICA_L_FREQ = 1
 FILT_METHOD = "fir"
 
 ## Epoching
 EPOCHS_TMIN = -0.2
 EPOCHS_TMAX = 0.7
-BASELINE = (None, 0) # from tmin to time of stimulation
-DOWNSAMPLE_RATE = 250
+BASELINE = None 
+# Baseline before: (None, 0) # from tmin to time of stimulation
+# Baseline now: no baseline correction as it is redundant and can be harmfull with high-pass filter
+DOWNSAMPLE_RATE = 100 # less timepoint features and more is not necessary with low-pass of 40 hz
 EVENTS_MIN_DURATION = 0.002
 
 EVENT_IDS = {
@@ -62,6 +75,9 @@ MAX_ICA_ITER = 10000
 # ------------------------------------------------------------------
 # SOURCE MODELLING
 # ------------------------------------------------------------------
+SINGLE_LAYER_BEM = True
+USE_VOLUME_SOURCES = False 
+
 SRC_SPACING = "oct6"
 VOL_SPACING = 10
 SUBJECT_TO = "fsaverage"
@@ -77,7 +93,7 @@ src_info = {
 # MNE
 # ------------------------------------------------------------------
 MINIMUM_NORM_METHOD = "sLORETA" # Changed from MNE, as sLORETA minimized depth bias
-SNR = 1 # SNR ratio for regularization on noisy single trials (epochs) 
+LAMBDA2_SNR = 1 # SNR ratio for regularization on noisy single trials (epochs) 
         # was 9 before, which is common for averaged evoked responses
 
 # ------------------------------------------------------------------
@@ -194,7 +210,7 @@ CLASSIFIERS = {
     #),
 }
 
-C_GRID = [0.01, 0.1, 1.0]
+C_GRID = np.logspace(-4, 4, 10)
 N_CV = 5
 N_INNER_CV = 3
 DECODING_PCA_N_COMPONENTS = 0.95

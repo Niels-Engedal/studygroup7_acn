@@ -36,7 +36,7 @@ if __name__ == "__main__":
     raw_ica_path = fnames.sub_filtered_ica(subject=subject, l_freq=L_FREQ, h_freq=H_FREQ, method=FILT_METHOD)
     
     # Load the data
-    raw_ica = mne.io.read_raw(raw_ica_path)
+    raw_ica = mne.io.read_raw(raw_ica_path, preload=True)
 
     # ------------------------------------------------------------------
     # Now you've had some practise working this way! 
