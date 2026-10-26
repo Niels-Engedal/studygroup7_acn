@@ -34,22 +34,35 @@ FWD_MINDIST = 5.0
 # https://mne.tools/mne-biomag-group-demo
 
 ## Filtering
-L_FREQ = 0.05 # Lau has his at 0.5 Hz if I read it correctly!
-H_FREQ = 40 # Lau has his at 15 Hz if I read it correctly! TODO: why do we have 40 and not 15?
+L_FREQ = 0.05 # Lau has his at 0.5 Hz
+H_FREQ = 40 # Lau has his at 15, we have 40 to reduce temporal smearing as we look at narrower time windows.
+# https://www.sciencedirect.com/science/article/pii/S0165027014002866?via=ihub
 
 # Justifycation for filter choices high pass filter choice:
 # https://www.sciencedirect.com/science/article/pii/S0165027021000157
 
-ICA_L_FREQ = 1 # TODO: find justification
-FILT_METHOD = "fir" # TODO: find justification
+
+ICA_L_FREQ = 1 # https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2018.00530/full
+FILT_METHOD = "fir" 
+# https://www.sciencedirect.com/science/article/pii/S0165027014002866?via=ihub
+# https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2018.00530/full
 
 ## Epoching
 EPOCHS_TMIN = -0.2
 EPOCHS_TMAX = 0.7
-BASELINE = None # Justification: https://www.sciencedirect.com/science/article/pii/S0165027021000157
+BASELINE = None 
+# Justification: https://www.sciencedirect.com/science/article/pii/S0165027021000157
 # Baseline before: (None, 0) # from tmin to time of stimulation
-# Baseline now: no baseline correction as it is redundant and can be harmfull with high-pass filter
-DOWNSAMPLE_RATE = 100 # less timepoint features and more is not necessary with low-pass of 40 hz TODO adjust if lower low pass is used
+# Baseline now: no baseline correction as it is slightly redundant and can be harmfull with high-pass filter, 
+# temporal distotion and works best close to the baseline:
+# "Such a selective benefit can be particularly problematic in paradigms such as the attentional blink paradigms,
+# when comparing conditions in which different amounts of time have elapsed since baseline correction"
+# Additionally in consciousness research pre-stimulus can sometime predict conscioussness, when baseline correcting 
+# the degree of this subtraction can therefore become a signal in later windows used for decoding!
+# Again from this: https://www.sciencedirect.com/science/article/pii/S0165027021000157
+# Corroborated by this: https://pubmed.ncbi.nlm.nih.gov/19535598/
+
+DOWNSAMPLE_RATE = 100 # less timepoint features and more is not necessary with low-pass of 40 hz, minumum 80 with filterbuffer to 100
 EVENTS_MIN_DURATION = 0.002 # TODO find justifciation
 
 EVENT_IDS = {
@@ -67,7 +80,7 @@ EVENT_IDS = {
 }
 
 # ICA
-ICA_METHOD = "picard" # newer, faster, more stable algorithm TODO find justification 
+ICA_METHOD = "picard" # newer, faster, more stable algorithm https://arxiv.org/abs/1706.08171
 RANDOM_STATE = 42
 ICA_DECIM = 10 
 MAX_ICA_ITER = 10000
@@ -92,9 +105,12 @@ src_info = {
 # ------------------------------------------------------------------
 # MNE
 # ------------------------------------------------------------------
-MINIMUM_NORM_METHOD = "sLORETA" # Changed from MNE, as sLORETA minimized depth bias TODO add source, Lau math reference
-LAMBDA2_SNR = 1 # SNR ratio for regularization on noisy single trials (epochs) TODO find source
-        # was 9 before, which is common for averaged evoked responses
+MINIMUM_NORM_METHOD = "sLORETA" # Changed from MNE, as sLORETA minimized depth bias 
+                                # https://link-springer-com.kb-au.idm.oclc.org/book/10.1007/978-3-540-79370-0
+
+LAMBDA2_SNR = 1 # SNR ratio for regularization on noisy single trials (epochs) 
+                # was 9 before, which is common for averaged evoked responses
+                # https://mne.tools/stable/generated/mne.minimum_norm.apply_inverse_epochs.html#mne.minimum_norm.apply_inverse_epochs
 
 # ------------------------------------------------------------------
 # DECODING
