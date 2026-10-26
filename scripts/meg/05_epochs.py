@@ -106,48 +106,76 @@ if __name__ == "__main__":
     #                             PHOTODIODE
     # ------------------------------------------------------------------
     if do_photodiode:
+        from utils.photodiode import adjust_timing_of_events_photodiode, estimate_stimulus_durations, add_stimulus_duration_to_report
         print("[05_epochs.py] - Doing Photodiode Latency Correction")
         
+        # is this right?
+        adjusted_events = events.copy()
+
         # Subject 0188 had photodiode fall off, so we're using Laura's predetermined fix for this subject
         if subject == "0188":
-            # predetermined fix here
+            adjusted_events[:, 0] = events[:, 0] + 36
+
+        else:
+            # for the rest of the subjects we work through like this:
+            adjusted_events = adjust_timing_of_events_photodiode(
+                raw = raw_ica,
+                events = events, 
+                event_id = event_id,
+                report = report
+            )
+
+        stimulus_lengths, stim_begin, stim_end = estimate_stimulus_durations(
+            raw = raw_ica,
+            events = events
+        )
+
+        # add stimulus duration to report
+        add_stimulus_duration_to_report(
+            report = report,
+            stimulus_lengths = stimulus_lengths,
+            title=f"Stimulus durations for {subject}"
+        )
+
+        # ================== Old code ====================
+        # photodiode_data = raw_ica.get_data(picks="MISC002").squeeze()
+        # photodiode_trigs = rising_edges(photodiode_data, raw_ica.info["sfreq"])
+        # photodiode_trigs = photodiode_trigs + raw_ica.first_samp
+
+        # photodiode_events = np.array([photodiode_trigs, [0]*len(photodiode_trigs), [1]*len(photodiode_trigs)]).T
         
-        # for the rest of the subjects we work through like this:
-        photodiode_data = raw_ica.get_data(picks="MISC002").squeeze()
-        photodiode_trigs = rising_edges(photodiode_data, raw_ica.info["sfreq"])
-        photodiode_trigs = photodiode_trigs + raw_ica.first_samp
+        # print("[05_epochs.py] - Plotting photodiode events before correction")
+        # plot_before_correction = raw_ica.plot(picks="MISC002", events=photodiode_events, start=230, duration=10);
+        # report.add_figure(plot_before_correction, title="Plot before photodiode correction", replace=True)
 
-        photodiode_events = np.array([photodiode_trigs, [0]*len(photodiode_trigs), [1]*len(photodiode_trigs)]).T
-        
-        print("[05_epochs.py] - Plotting photodiode events before correction")
-        plot_before_correction = raw_ica.plot(picks="MISC002", events=photodiode_events, start=230, duration=10);
-        report.add_figure(plot_before_correction, title="Plot before photodiode correction", replace=True)
+        # # find the trigger values for the events with photodiode (the gabor patches)
+        # stim_trigs = [1, 3]
+        # events_stim = np.array([event for event in events if event[-1] in stim_trigs])
 
-        # find the trigger values for the events with photodiode (the gabor patches)
-        stim_trigs = [1, 3]
-        events_stim = np.array([event for event in events if event[-1] in stim_trigs])
+        # # compare event timing from photodiode and triggers
+        # diff = []
 
-        # compare event timing from photodiode and triggers
-        diff = []
+        # for event in events_stim:
+        #     samp = event[0] # find the sample of the event e.g. at sample 2000 so 2 seconds into recording at 1000 hz
 
-        for event in events_stim:
-            samp = event[0] # find the sample of the event e.g. at sample 2000 so 2 seconds into recording at 1000 hz
+        #     # find the nearest matching photodiode event
+        #     difference = np.abs(photodiode_trigs - samp)
+        #     idx = difference.argmin()
+        #     diff.append(photodiode_trigs[idx]-samp)
 
-            # find the nearest matching photodiode event
-            difference = np.abs(photodiode_trigs - samp)
-            idx = difference.argmin()
-            diff.append(photodiode_trigs[idx]-samp)
+        # # count each of the occurences 
+        # np.unique(diff, return_counts=True)
 
-        # count each of the occurences 
-        np.unique(diff, return_counts=True)
-
-        events[:, 0] = events[:, 0] + 36 # adding 36 as it is the mode
+        # events[:, 0] = events[:, 0] + 36 # adding 36 as it is the mode
 
         
-        print("[05_epochs.py] - Plotting photodiode events after correction")
-        plot_after_correction = raw_ica.plot(picks="MISC002", events=events, start=230, duration=5, event_id=event_id);
-        report.add_figure(plot_after_correction, title="Plot after photodiode correction", replace=True)
+        # print("[05_epochs.py] - Plotting photodiode events after correction")
+        # plot_after_correction = raw_ica.plot(picks="MISC002", events=events, start=230, duration=5, event_id=event_id);
+        # report.add_figure(plot_after_correction, title="Plot after photodiode correction", replace=True)
 
+    # ------------------------------------------------------------------
+    #                             RESAMPLE
+    # ------------------------------------------------------------------
 
     # Resample - we first do this after we've potentially done photodiode as it is 
     print(f"[05_epochs.py] - Resampling to {DOWNSAMPLE_RATE}")
