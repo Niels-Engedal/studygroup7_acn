@@ -107,12 +107,17 @@ if __name__ == "__main__":
     # ------------------------------------------------------------------
     if do_photodiode:
         print("[05_epochs.py] - Doing Photodiode Latency Correction")
+        
+        # Subject 0188 had photodiode fall off, so we're using Laura's predetermined fix for this subject
+        if subject == "0188":
+            # predetermined fix here
+        
+        # for the rest of the subjects we work through like this:
         photodiode_data = raw_ica.get_data(picks="MISC002").squeeze()
         photodiode_trigs = rising_edges(photodiode_data, raw_ica.info["sfreq"])
         photodiode_trigs = photodiode_trigs + raw_ica.first_samp
 
         photodiode_events = np.array([photodiode_trigs, [0]*len(photodiode_trigs), [1]*len(photodiode_trigs)]).T
-        
         
         print("[05_epochs.py] - Plotting photodiode events before correction")
         plot_before_correction = raw_ica.plot(picks="MISC002", events=photodiode_events, start=230, duration=10);
@@ -196,6 +201,11 @@ if __name__ == "__main__":
     # Replicating Laura's check that we can now filter to only targets for example:
     temp_stim_zero = epochs["stimulus_0"]
     assert len(temp_stim_zero.metadata["epoch_type"].unique()) == 1, f"Number of epoch_types for only 'stimulus_0' was not one, it was {temp_stim_zero.metadata["epoch_type"].unique()}. Adding metadata seems to have failed."
+
+    # ------------------------------------------------------------------
+    # DROP BAD EPOCHS
+    # ------------------------------------------------------------------
+    epochs.drop_bad() # hopefully this is correct?
 
     # If the above assertions pass, we will save the epochs
     # ------------------------------------------------------------------
