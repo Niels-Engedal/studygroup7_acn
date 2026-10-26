@@ -83,38 +83,20 @@ if __name__ == "__main__":
         replace=True
     )
 
-    print("[05_epochs.py] - Create epochs")
-    epochs = mne.Epochs(
-        raw_ica, 
-        events = events, 
-        event_id = event_id, 
-        tmin = EPOCHS_TMIN, 
-        tmax = EPOCHS_TMAX,  
-        baseline = BASELINE, 
-        reject = None, # important for adding metadata
-        preload = True
-    )
-
-    report.add_epochs(
-        epochs, 
-        title=f"Epochs for {subject} before resampling", 
-        psd=True,
-        replace=True
-    )
-
     # ------------------------------------------------------------------
     #                             PHOTODIODE
     # ------------------------------------------------------------------
+    # Make a copy that we'll use from now on.
+    adjusted_events = events.copy()
     if do_photodiode:
         from utils.photodiode import adjust_timing_of_events_photodiode, estimate_stimulus_durations, add_stimulus_duration_to_report
         print("[05_epochs.py] - Doing Photodiode Latency Correction")
         
-        # is this right?
-        adjusted_events = events.copy()
+
 
         # Subject 0188 had photodiode fall off, so we're using Laura's predetermined fix for this subject
         if subject == "0188":
-            adjusted_events[:, 0] = events[:, 0] + 36
+            adjusted_events[:, 0] = adjusted_events[:, 0] + 36
 
         else:
             # for the rest of the subjects we work through like this:
@@ -125,17 +107,17 @@ if __name__ == "__main__":
                 report = report
             )
 
-        stimulus_lengths, stim_begin, stim_end = estimate_stimulus_durations(
-            raw = raw_ica,
-            events = events
-        )
+            stimulus_lengths, stim_begin, stim_end = estimate_stimulus_durations(
+                raw = raw_ica,
+                events = adjusted_events
+            )
 
-        # add stimulus duration to report
-        add_stimulus_duration_to_report(
-            report = report,
-            stimulus_lengths = stimulus_lengths,
-            title=f"Stimulus durations for {subject}"
-        )
+            # add stimulus duration to report
+            add_stimulus_duration_to_report(
+                report = report,
+                stimulus_lengths = stimulus_lengths,
+                title=f"Stimulus durations for {subject}"
+            )
 
         # ================== Old code ====================
         # photodiode_data = raw_ica.get_data(picks="MISC002").squeeze()
@@ -172,6 +154,26 @@ if __name__ == "__main__":
         # print("[05_epochs.py] - Plotting photodiode events after correction")
         # plot_after_correction = raw_ica.plot(picks="MISC002", events=events, start=230, duration=5, event_id=event_id);
         # report.add_figure(plot_after_correction, title="Plot after photodiode correction", replace=True)
+
+
+    print("[05_epochs.py] - Create epochs")
+    epochs = mne.Epochs(
+        raw_ica, 
+        events = adjusted_events, 
+        event_id = event_id, 
+        tmin = EPOCHS_TMIN, 
+        tmax = EPOCHS_TMAX,  
+        baseline = BASELINE, 
+        reject = None, # important for adding metadata
+        preload = True
+    )
+
+    report.add_epochs(
+        epochs, 
+        title=f"Epochs for {subject} before resampling", 
+        psd=True,
+        replace=True
+    )
 
     # ------------------------------------------------------------------
     #                             RESAMPLE
