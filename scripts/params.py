@@ -34,23 +34,23 @@ FWD_MINDIST = 5.0
 # https://mne.tools/mne-biomag-group-demo
 
 ## Filtering
-L_FREQ = 0.1 # Lau has his at 0.5 Hz if I read it correctly!
-H_FREQ = 40 # Lau has his at 15 Hz if I read it correctly!
+L_FREQ = 0.05 # Lau has his at 0.5 Hz if I read it correctly!
+H_FREQ = 40 # Lau has his at 15 Hz if I read it correctly! TODO: why do we have 40 and not 15?
 
-# Justifycation for filter choices:
+# Justifycation for filter choices high pass filter choice:
 # https://www.sciencedirect.com/science/article/pii/S0165027021000157
 
-ICA_L_FREQ = 1
-FILT_METHOD = "fir"
+ICA_L_FREQ = 1 # TODO: find justification
+FILT_METHOD = "fir" # TODO: find justification
 
 ## Epoching
 EPOCHS_TMIN = -0.2
 EPOCHS_TMAX = 0.7
-BASELINE = None 
+BASELINE = None # Justification: https://www.sciencedirect.com/science/article/pii/S0165027021000157
 # Baseline before: (None, 0) # from tmin to time of stimulation
 # Baseline now: no baseline correction as it is redundant and can be harmfull with high-pass filter
-DOWNSAMPLE_RATE = 100 # less timepoint features and more is not necessary with low-pass of 40 hz
-EVENTS_MIN_DURATION = 0.002
+DOWNSAMPLE_RATE = 100 # less timepoint features and more is not necessary with low-pass of 40 hz TODO adjust if lower low pass is used
+EVENTS_MIN_DURATION = 0.002 # TODO find justifciation
 
 EVENT_IDS = {
     'stimulus_0':          1,
@@ -67,9 +67,9 @@ EVENT_IDS = {
 }
 
 # ICA
-ICA_METHOD = "picard" # newer, faster, more stable algorithm
+ICA_METHOD = "picard" # newer, faster, more stable algorithm TODO find justification 
 RANDOM_STATE = 42
-ICA_DECIM = 10
+ICA_DECIM = 10 
 MAX_ICA_ITER = 10000
 
 # ------------------------------------------------------------------
@@ -80,7 +80,7 @@ USE_VOLUME_SOURCES = False
 
 SRC_SPACING = "oct6"
 VOL_SPACING = 10
-SUBJECT_TO = "fsaverage"
+SUBJECT_TO = "fsaverage" 
 
 # Apply to froward model depending on the type of source reconstruction
 src_info = {
@@ -92,8 +92,8 @@ src_info = {
 # ------------------------------------------------------------------
 # MNE
 # ------------------------------------------------------------------
-MINIMUM_NORM_METHOD = "sLORETA" # Changed from MNE, as sLORETA minimized depth bias
-LAMBDA2_SNR = 1 # SNR ratio for regularization on noisy single trials (epochs) 
+MINIMUM_NORM_METHOD = "sLORETA" # Changed from MNE, as sLORETA minimized depth bias TODO add source, Lau math reference
+LAMBDA2_SNR = 1 # SNR ratio for regularization on noisy single trials (epochs) TODO find source
         # was 9 before, which is common for averaged evoked responses
 
 # ------------------------------------------------------------------
@@ -167,8 +167,11 @@ PAS_COMPARISONS = {
 }
 
 TIME_WINDOWS = {
-    "VAN": (0.132, 0.320), # as per LAU's paper
-    "P3a": (0.324, 0.512), # as per LAU's paper
+    "VAN": {
+        "full": (0.100, 0.300), # (0.132, 0.320) in LAU's paper
+        "early": (0.100, 0.200),
+        "late": (0.200, 0.300)}, 
+    "P3a": (0.300, 0.500), # (0.324, 0.512) in LAU's paper
 }
 
 # If you add more it needs to be updated in 07_decoding.py to know what to do
@@ -214,12 +217,12 @@ C_GRID = np.logspace(-4, 4, 10)
 N_CV = 5
 N_INNER_CV = 3
 DECODING_PCA_N_COMPONENTS = 0.95
-CV_SCORING_METHOD = "balanced_accuracy"
+CV_SCORING_METHOD = "balanced_accuracy" 
 
 # Options:
 # "class_weighting" - Keep all trials, use class_weight="balanced"
 # "downsampling"   - Randomly reduce classes to equal trial counts (This is what Lau does)
-BALANCE_METHOD = "downsampling" #"class_weighting"
+BALANCE_METHOD = "downsampling" #"class_weighting" TODO justify using Andersen2015
 
 
 # ------------------------------------------------------------------
