@@ -409,6 +409,7 @@ Single subject decoding of binary PAS comparisons by:
                             is_optimized = clf_name.startswith("Optimized")
                             model_name = ("Linear SVC" if clf_name == "Optimized Linear SVC" else "Logistic Regression")
                             
+                            print(f"clf name:{clf_name}")
                             if clf_name == "Optimized Logistic Regression":
                                 lr = CLASSIFIERS["Logistic Regression"]
                                 clf_current = LogisticRegressionCV(
@@ -444,25 +445,15 @@ Single subject decoding of binary PAS comparisons by:
                                 ("clf", clf_current)
                             ])
 
-                            if is_optimized:
-                                # We do nested cv due to guidance from sklearn:
-                                # https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html 
+                            if is_optimized and clf_name != "Optimized Logistic Regression":
                                 estimator = GridSearchCV(
                                     estimator=pipeline,
                                     param_grid={
                                         "clf__C": c_grid,
-                                        #"pca": [
-                                        #    "passthrough", # no PCA
-                                        #    # vs with PCA:
-                                        #    PCA(
-                                        #        n_components=DECODING_PCA_N_COMPONENTS,
-                                        #        svd_solver="full"
-                                        #    )
-                                        #]
                                     },
                                     scoring=CV_SCORING_METHOD,
                                     cv=inner_cv,
-                                    n_jobs=DECODING_N_JOBS_INNER, # allowing parallelization
+                                    n_jobs=DECODING_N_JOBS_INNER,
                                     refit=True,
                                     error_score="raise"
                                 )

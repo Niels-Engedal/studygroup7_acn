@@ -2,6 +2,7 @@ import sys
 sys.path.append("..") # Adds the scripts/ directory to the path
 
 import mne
+import pandas as pd
 
 from params import fnames, L_FREQ, H_FREQ, ICA_L_FREQ, FILT_METHOD, BAD_CHANNELS, DATES
 from utils.argparser import setup_argparser
@@ -40,6 +41,11 @@ if __name__ == "__main__":
 
     # add the bad channels to the raw info
     raw.info["bads"] = bad_chs_sub
+
+    # get subject info
+    subject_info_path = fnames.subject_info(subject = subject)
+    subject_info = pd.DataFrame.from_dict(raw.info["subject_info"], orient="index")
+    subject_info_csv = subject_info.to_csv(subject_info_path)
 
     # ------------------------------------------------------------------
     # Create preprocessing report

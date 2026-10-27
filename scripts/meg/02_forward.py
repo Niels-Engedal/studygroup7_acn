@@ -82,6 +82,9 @@ if __name__ == "__main__":
     if date is None:
         raise ValueError(f"No recording date defined for {subject}. Make sure to add it to the DATES dictionary in the params.py file")
 
+    # ------------------------------------------------------------------
+    # Create directories
+    # ------------------------------------------------------------------
 
     # ------------------------------------------------------------------
     # Create anatomy report
@@ -132,12 +135,14 @@ if __name__ == "__main__":
             )
         
         fwd_path = fnames.forward_model(subject=subject, src_info=src_info)
+        print("[02_forward]: BEFORE write_forward_solution")
         mne.write_forward_solution(fwd_path, forward_surface, overwrite=True)
-
+        print("[02_forward]: AFTERwrite_forward_solution")
         report.add_forward(forward_surface, title=f"Forward solution for {src_info} source space", section="Forward modeling", replace=True)
 
         # compute morphs
         if subject != SUBJECT_TO:
+            print(f"[02_forward]: src_to_path: {src_to_path}")
             src_to = mne.read_source_spaces(src_to_path)
             morph = mne.compute_source_morph(
                 forward_surface['src'],
@@ -148,6 +153,8 @@ if __name__ == "__main__":
                 verbose=False,
             )
             morph_path = fnames.morph(subject=subject, src_info=src_info, subject_to=SUBJECT_TO)
+            print("[02_forward]: BEFORE morph.save")
             morph.save(morph_path, overwrite=True)
+            print("[02_forward]: AFTER morph.save")
         
     save_report(report, report_path)

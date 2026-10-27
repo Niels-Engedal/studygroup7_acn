@@ -14,6 +14,12 @@ if __name__ == "__main__":
     subject = args.subject
 
     # ------------------------------------------------------------------
+    # Make directories
+    # ------------------------------------------------------------------
+    meg_results_per_subject_path = fnames.meg_results_per_subject(subject=subject)
+    meg_results_per_subject_path.mkdir(parents = True, exist_ok=True)
+
+    # ------------------------------------------------------------------
     # Create anatomy report
     # ------------------------------------------------------------------
     report_path = fnames.anatomy_report(subject=subject)

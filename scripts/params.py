@@ -121,11 +121,11 @@ DECODING_VERBOSE = 1 # 0 = off, 1 = on
 
 # Controls where
 FEATURE_SOURCES = {
-    "all": True,
+    "all": False,
     "frontal": True,
-    "parietal": True,
+    "parietal": False,
     "occipital": True,
-    "temporal": True,
+    "temporal": False,
 }
 
 # Define what parcellations are part of which lobe, this is done according to Freesurfers documentation:
@@ -183,17 +183,16 @@ PAS_COMPARISONS = {
 }
 
 TIME_WINDOWS = {
-    "VAN": {
-        "full": (0.100, 0.300), # (0.132, 0.320) in LAU's paper
-        "early": (0.100, 0.200),
-        "late": (0.200, 0.300)}, 
-    "P3a": (0.300, 0.500), # (0.324, 0.512) in LAU's paper
+    "VAN_full": (0.100, 0.300), # (0.132, 0.320) in LAU's paper
+    "VAN_early": (0.100, 0.200),
+    "VAN_late": (0.200, 0.300), 
+    "P3a_full": (0.300, 0.500), # (0.324, 0.512) in LAU's paper
 }
 
 # If you add more it needs to be updated in 07_decoding.py to know what to do
 FEATURE_REPRESENTATIONS = {
     "full": True,
-    "mean": True,
+    "mean": False,
 }
 
 
@@ -229,7 +228,7 @@ CLASSIFIERS = {
     #),
 }
 
-C_GRID = np.logspace(-4, 4, 10)
+C_GRID = np.logspace(-4, 4, 5).tolist()
 N_CV = 5
 N_INNER_CV = 3
 DECODING_PCA_N_COMPONENTS = 0.95
@@ -267,6 +266,12 @@ fnames.add('sub_freesurfer', '{freesurfer}/{subject}')
 fnames.add('head_mri_t', '{freesurfer}/trans/{subject}_head_mri-trans.fif')
 
 # --------------------------- END OF DATA IN ----------------------------
+
+# --------------------------- START OF SUBJECT INFO ---------------------
+fnames.add('subject_info', '{meg_results_per_subject}/{subject}_info.csv')
+# age, handedness and sex
+
+# --------------------------- END OF SUBJECT INFO -----------------------
 
 
 # --------------------------- START OF SOURCE MODELLING -----------------
