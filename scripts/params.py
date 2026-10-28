@@ -193,7 +193,7 @@ TIME_WINDOWS = {
     "VAN_full": (0.100, 0.300), # (0.132, 0.320) in LAU's paper
     "VAN_early": (0.100, 0.200),
     "VAN_late": (0.200, 0.300), 
-    "P3a_full": (0.300, 0.500), # (0.324, 0.512) in LAU's paper
+    "LP_full": (0.300, 0.500), # (0.324, 0.512) in LAU's paper
 }
 
 # If you add more it needs to be updated in 07_decoding.py to know what to do
