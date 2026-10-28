@@ -126,6 +126,7 @@ FEATURE_SOURCES = {
     "parietal": False,
     "occipital": True,
     "temporal": False,
+    "occipital_temporal": True,
 }
 
 # Define what parcellations are part of which lobe, this is done according to Freesurfers documentation:
@@ -173,6 +174,12 @@ APARC_LOBES = {
     ],
 }
 
+# adds a combined occipital + temporal region
+APARC_LOBES["occipital_temporal"] = list(
+    dict.fromkeys(
+        APARC_LOBES["occipital"] + APARC_LOBES["temporal"]
+    )
+)
 
 PAS_COMPARISONS = {
     "PAS 1 vs 2": (1, 2),
