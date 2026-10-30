@@ -244,7 +244,13 @@ CV_SCORING_METHOD = "balanced_accuracy"
 # Options:
 # "class_weighting" - Keep all trials, use class_weight="balanced"
 # "downsampling"   - Randomly reduce classes to equal trial counts (This is what Lau does)
-BALANCE_METHOD = "downsampling" #"class_weighting" TODO justify using Andersen2015
+BALANCE_METHOD = "downsampling" #"class_weighting" TODO justify using Andersen2016
+
+
+# ------------------------------------------------------------------
+# GROUP-LEVEL STATS
+# ------------------------------------------------------------------
+
 
 
 # ------------------------------------------------------------------
@@ -327,6 +333,7 @@ fnames.add("behav_results", "{results}/behav_results")
 fnames.add("behav_results_per_subject", "{behav_results}/{subject}")
 
 fnames.add("meg_results", "{results}/meg_results")
+fnames.add("stats_results", "{results}/{decoding_space}_stats")
 fnames.add("meg_results_per_subject", "{meg_results}/{subject}")
 
 # Cleaned data
@@ -341,6 +348,8 @@ fnames.add(
     "decoding_results",
     "{meg_results_per_subject}/decoding/{subject}_{balance_method}_decoding_results.joblib"
 )
+fnames.add("decoding_results_csv", 
+           "{meg_results_per_subject}/decoding/{subject}_{balance_method}_decoding_results.csv")
 
 # Summaries of behav
 fnames.add(
@@ -354,6 +363,7 @@ fnames.add('anatomy_report', '{reports}/{subject}/{subject}_anatomy_report.h5')
 fnames.add('preproc_report', '{reports}/{subject}/{subject}_preproc_report.h5')
 fnames.add('stcs_report', '{reports}/{subject}/{subject}_stcs_report.h5')
 fnames.add('decoding_report', '{reports}/{subject}/{subject}_{decoding_method}_{balance_method}_decoding_report.h5')
+fnames.add('stats_report', '{reports}/{decoding_space}_stats_report.h5')
 # --------------------------- END OF RESULTS ---------------------------
 
 # --------------------------- START OF PIPELINE CONFIG ---------------------------
