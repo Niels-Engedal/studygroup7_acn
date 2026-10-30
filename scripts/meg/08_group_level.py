@@ -45,6 +45,8 @@ if __name__ == "__main__":
             ((df_temp["feature_source"] == "frontal") | (df_temp["feature_source"] == "occipital_temporal"))
             & 
             ((df_temp["time_window"] == "VAN_full") | (df_temp["time_window"] == "LP_full"))
+            &
+            ((df_temp["pas_comparison"] != "PAS 1 vs 4"))
         ]
 
         df_temp = df_temp[["subject", "pas_comparison", "feature_source", "time_window", "n_trials", "mean_accuracy", "std_accuracy"]]
