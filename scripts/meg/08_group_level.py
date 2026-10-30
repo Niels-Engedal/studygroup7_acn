@@ -54,11 +54,13 @@ if __name__ == "__main__":
         individual_dfs.append(df_temp)
 
     data = pd.concat(individual_dfs, ignore_index=True)
+
+
+
     
     # Show all columns, rows, and the full content within cells
-    pd.set_option('display.max_columns', None)
-    pd.set_option('display.max_rows', None)
-    pd.set_option('display.max_colwidth', None)
-    pd.set_option('display.width', None)
-
-    print(data)
+    #pd.set_option('display.max_columns', None)
+    #pd.set_option('display.max_rows', None)
+    #pd.set_option('display.max_colwidth', None)
+    #pd.set_option('display.width', None)
+    #print(data)
