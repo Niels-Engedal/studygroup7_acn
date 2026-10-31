@@ -1,0 +1,194 @@
+---
+title: "behavioural_analysis"
+output: html_document
+date: "25/10/2026"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+```
+
+# Setup
+
+```{r}
+# Load packages
+library(lme4)
+library(tidyverse)
+library(ggplot2)
+library(dplyr)
+library(rstatix)
+library(emmeans)
+
+
+# Clean environment
+rm(list = ls())
+```
+
+# Load data
+
+```{r}
+# Path to metadata
+path <- "/work/group7/results/behav_results/metadata_all.csv"
+
+# Plotting path
+plot_path = "/work/group7/results/behav_results/plots"
+
+data <- read.csv(path)
+```
+
+# Preprocessing
+
+```{r}
+df <- data %>% 
+  filter(epoch_type == "target") %>% 
+  mutate(
+    correct = recode(correct, "True"= "1" , "False"="0"),
+    subjective_response = recode(subjective_response, "1"="NE", "2"="WG", "3"="ACE", "4"="CE"))
+
+df <- df %>% 
+  mutate(
+    subject = factor(subject),
+    subjective_response = factor(subjective_response, levels = c("NE", "WG", "ACE", "CE")),
+    correct = as.integer(correct)
+  )
+
+# Removing faulty trial
+df <- df %>% 
+  filter(!(subject==188 & trial_number==11 & staircase_number==7))
+```
+
+
+# -------------------- Summary statistics ----------------------
+# Prepare data for plotting
+
+```{r}
+df_summary <- df %>% 
+  group_by(subject, subjective_response) %>% 
+  summarise(
+    accuracy=mean(correct),
+    response_time = mean(subjective_response_time_ms)) %>% 
+  left_join(
+    df %>% count(subject, subjective_response, name = "n_pas"),
+    by = c("subject", "subjective_response")
+  )
+```
+
+# Summary statistics table for report
+```{r}
+df_table <- df %>% 
+  group_by(subjective_response) %>% 
+  summarise(
+    accuracy = mean(correct),
+    response_time = mean(subjective_response_time_ms)
+  ) %>% 
+  left_join(
+    df %>% count(subjective_response, name = "n_pas"),
+    by = c("subjective_response")
+  )
+
+df_sum_all <- df %>% 
+  summarise(
+    accuracy = mean(correct),
+    response_time = mean(subjective_response_time_ms)
+  ) 
+```
+
+
+# ------------------- PLotting -----------------------------
+# Plotting accuracy per PAS
+
+```{r}
+plot_acc <- ggplot(df_summary, aes(x = subjective_response, y = accuracy)) +
+  geom_line(aes(group = subject, color=subject), alpha = 0.5) +
+  guides(color= guide_legend(title="Subject")) +
+  geom_jitter(width = 0, height = 0, size = 2, alpha = 0.7) +
+  stat_summary(fun = mean, geom = "point", shape = 16, size = 3, colour = "red") +
+  labs(x = "PAS Rating", y = "Accuracy") +
+  ggtitle("Accuracy per Participant for each PAS Rating", ) +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5, size=16), text=element_text(family = "Times New Roman"))
+
+# Save plot
+ggsave(filename = "accuracy_per_PAS.png", plot=plot_acc, path = plot_path)
+```
+
+# Plotting response time per PAS
+
+```{r}
+plot_rt <- ggplot(df_summary, aes(x = subjective_response, y = response_time)) +
+  geom_line(aes(group = subject, color=subject), alpha = 0.5) +
+  guides(color= guide_legend(title="Subject")) +
+  geom_jitter(width = 0, height = 0, size = 2, alpha = 0.7) +
+  stat_summary(fun = mean, geom = "point", shape = 16, size = 3, colour = "red") +
+  labs(x = "PAS Rating", y = "Response time") +
+  ggtitle("Average Response Time per Participant for each PAS Rating", ) +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5, size=16), text=element_text(family = "Times New Roman"))
+
+# Save plot
+ggsave(filename = "rt_per_PAS.png", plot=plot_rt, path = plot_path)
+```
+
+# Plotting number of PAS ratings for each participant
+
+```{r}
+plot_pas_count <- ggplot(df_summary, aes(x = factor(subject), y = n_pas, fill = subjective_response)) +
+  geom_col(position = "stack") +
+  geom_text(
+    aes(label = n_pas),
+    position = position_stack(vjust = 0.5),
+    size = 3
+  ) +
+  labs(x = "Subject", y = "Number of Trials", fill = "PAS") +
+  theme_minimal()
+
+ggsave(filename = "count_per_PAS.png", plot=plot_pas_count, path = plot_path)
+```
+
+# ---------------- Statistical Analysis --------------------
+
+# Accuracy models
+```{r}
+model_acc <- glmer(correct ~ subjective_response + (1|subject), data=df, family=binomial(link="logit"))
+
+model_acc_null <- glmer(correct ~ 1 + (1|subject), data=df, family=binomial(link="logit"))
+
+# Model comparison
+anova(model_acc, model_acc_null)
+```
+
+```{r}
+summary(model_acc)
+```
+
+```{r}
+# Contrast comparison
+emm_acc <- emmeans(model_acc, ~ subjective_response)
+test(emm_acc, null = 0, adjust = "bonferroni")
+summary(contrast(emm_acc, method = "consec", adjust = "bonferroni"), type="response")
+```
+
+
+# Reaction time models
+
+```{r}
+df <- df %>% 
+  mutate(log_rt = log(subjective_response_time_ms))
+
+model_rt <- lmer(log_rt ~ subjective_response + (1|subject), data=df)
+model_rt_null <- lmer(log_rt ~ 1 + (1|subject), data=df)
+
+# Model comparison
+anova(model_rt, model_rt_null)
+```
+
+```{r}
+summary(model_rt)
+```
+
+```{r}
+# Contrast comparison
+emm_rt <- emmeans(model_rt, ~ subjective_response)
+summary(contrast(emm_rt, method = "consec", adjust = "bonferroni"), type="response")
+```
+
