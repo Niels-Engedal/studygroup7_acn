@@ -103,6 +103,16 @@ src_info = {
 }
 
 # ------------------------------------------------------------------
+# SOURCE ACTIVITY PLOTS (08_source_plots.py)
+# ------------------------------------------------------------------
+SOURCE_PLOT_COMPARISON = "PAS 1 vs 4"
+SOURCE_PLOT_WINDOWS = ("VAN_early", "LP_full")  # Keys in TIME_WINDOWS
+SOURCE_PLOT_SURFACE = "inflated"
+SOURCE_PLOT_HEMI = "split"
+SOURCE_PLOT_VIEWS = "lat"
+SOURCE_PLOT_SIZE = 900
+
+# ------------------------------------------------------------------
 # MNE
 # ------------------------------------------------------------------
 MINIMUM_NORM_METHOD = "sLORETA" # Changed from MNE, as sLORETA minimized depth bias 
@@ -308,6 +318,7 @@ fnames.add('forward_model', '{fwd_sub}/{subject}_{src_info}-fwd.fif')
 
 # --------------------------- START OF SOURCE TIME COUSE ----------------
 fnames.add('stcs','{meg_results_per_subject}/{subject}_stcs.pkl')
+fnames.add('source_plots_dir', '{meg_results_per_subject}/source_plots')
 # --------------------------- END OF SOURCE TIME COURSE -----------------
 
 
@@ -362,9 +373,12 @@ fnames.add('reports', '{results}/reports')
 fnames.add('anatomy_report', '{reports}/{subject}/{subject}_anatomy_report.h5')
 fnames.add('preproc_report', '{reports}/{subject}/{subject}_preproc_report.h5')
 fnames.add('stcs_report', '{reports}/{subject}/{subject}_stcs_report.h5')
+fnames.add('source_plots_report', '{reports}/{subject}/{subject}_source_plots_report.h5')
 fnames.add('decoding_report', '{reports}/{subject}/{subject}_{decoding_method}_{balance_method}_decoding_report.h5')
 fnames.add('stats_report', '{reports}/{decoding_space}_stats_report.h5')
 # --------------------------- END OF RESULTS ---------------------------
+
+
 
 # --------------------------- START OF PIPELINE CONFIG ---------------------------
 PIPELINE_STEPS = {
