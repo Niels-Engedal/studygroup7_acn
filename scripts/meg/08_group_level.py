@@ -103,7 +103,7 @@ if __name__ == "__main__":
             rvs=random_accuracies,
             statistic=np.mean,
             vectorized=True,
-            n_resamples=10000,
+            n_resamples=1000000,
             alternative="greater"
         )
 
@@ -169,6 +169,10 @@ if __name__ == "__main__":
         adjusted_pvalue = p_holm[i]
         holm[id(test)] = (adjusted_pvalue, cutoff)
 
+        print(p_holm[i])
+
+    
+
     # -------------------------------------------------------------------------
     # Plotting of Statistical Results
     # -------------------------------------------------------------------------
@@ -232,7 +236,7 @@ if __name__ == "__main__":
 
             ax.set_title(
                 f"{pas_comparison}: {title}\n"
-                f"p = {result.pvalue:.3g}; Holm p = {corrected_p:.3g}"
+                f"Holm p = {corrected_p:.3g}"
             )
             ax.legend(fontsize=8)
 

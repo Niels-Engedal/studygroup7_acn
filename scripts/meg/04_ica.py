@@ -43,10 +43,10 @@ if __name__ == "__main__":
     meg_rank = rank_dict['meg']
     print(f"The rank of the MEG data for {subject} is {meg_rank}")
 
-    # Choice of using emperical rank for n_components is based on:
+    # Choice of using emperical rank for n_components was based on:
     # https://pubmed.ncbi.nlm.nih.gov/29526744/
     # https://pmc.ncbi.nlm.nih.gov/articles/PMC10085851/
-    # Full after MaxFilter is therefore not used yet, as we have to do MaxFilter before,
+    # Full rank after MaxFilter is therefore not used yet, as we have to do MaxFilter before,
     # which requires a few files.
     # Above is therefore not used yet, possible TODO - if we can get files.
     # Instead n_components is estimated as follows in the section below:
