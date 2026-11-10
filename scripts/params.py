@@ -62,8 +62,11 @@ BASELINE = None
 # Again from this: https://www.sciencedirect.com/science/article/pii/S0165027021000157
 # Corroborated by this: https://pubmed.ncbi.nlm.nih.gov/19535598/
 
-DOWNSAMPLE_RATE = 100 # less timepoint features and more is not necessary with low-pass of 40 hz, minumum 80 with filterbuffer to 100
-EVENTS_MIN_DURATION = 0.002 # TODO find justifciation
+DOWNSAMPLE_RATE = 120 
+# less timepoint features and more is not necessary with low-pass of 40 hz, minumum 80 for ideal filter 
+# MNE recommends 120 Hz (3*high-pass-cut-of-freq)
+
+EVENTS_MIN_DURATION = 0.002 
 
 EVENT_IDS = {
     'stimulus_0':          1,
@@ -124,7 +127,7 @@ FEATURE_SOURCES = {
     "all": False,
     "frontal": True,
     "parietal": False,
-    "occipital": True,
+    "occipital": False,
     "temporal": False,
     "occipital_temporal": True,
 }
@@ -191,8 +194,8 @@ PAS_COMPARISONS = {
 
 TIME_WINDOWS = {
     "VAN_full": (0.100, 0.300), # (0.132, 0.320) in LAU's paper
-    "VAN_early": (0.100, 0.200),
-    "VAN_late": (0.200, 0.300), 
+    #"VAN_early": (0.100, 0.200),
+    #"VAN_late": (0.200, 0.300), 
     "LP_full": (0.300, 0.500), # (0.324, 0.512) in LAU's paper
 }
 

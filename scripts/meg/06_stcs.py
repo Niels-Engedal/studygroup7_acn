@@ -98,7 +98,7 @@ if __name__ == "__main__":
     events_copy = epochs.events.copy()
     del epochs, inv_prepared, morph
     gc.collect()
-
+    
     # ------------------------------------------------------------------
     # Save morphed source time courses
     # ------------------------------------------------------------------ 

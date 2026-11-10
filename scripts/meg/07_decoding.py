@@ -319,6 +319,8 @@ Single subject decoding of binary PAS comparisons by:
                 if FEATURE_REPRESENTATIONS["mean"]:
                     representations["mean"] = X_window.mean(axis=2)
 
+                n_sources = X_window.shape[1]
+
                 window_data[window_name] = {}
 
                 for feature_name, X in representations.items():
@@ -549,6 +551,8 @@ Single subject decoding of binary PAS comparisons by:
                                 f"  Mean fit time: {cv_results['fit_time'].mean():.1f}s\n"
                                 f"  Max fit time: {cv_results['fit_time'].max():.1f}s\n"
                                 f"  Classifier uses {n_features}\n"
+                                f"  Sources: {n_sources}\n"
+                                f"  Time points: {n_features/n_sources}\n"
                                 f"  c_grid: {c_grid}\n"
                                 f"  best_c: {best_c}\n"
                                 f"\n{clf_report}"
