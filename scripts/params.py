@@ -212,7 +212,7 @@ MODEL_VARIANTS = ["Optimized Logistic Regression"]
 # LAU uses L1-regularization = sparse weighting
 CLASSIFIERS = {
     "Logistic Regression": LogisticRegression(
-        l1_ratio=1,
+        l1_ratio=0.0, #L2
         solver="liblinear", # 'saga' if multiclass e.g. ALL PAS: (1, 2, 3, 4)
         C=1.0,
         max_iter=20000,

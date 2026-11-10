@@ -31,7 +31,7 @@ from joblib import dump # to save model results
 from pathlib import Path
 import pickle as pkl
 
-from sklearn.linear_model import LogisticRegression, LogisticRegressionCV
+from sklearn.linear_model import LogisticRegression
 from sklearn.svm import LinearSVC
 from sklearn.model_selection import StratifiedKFold, cross_validate, GridSearchCV
 from sklearn.decomposition import PCA
@@ -409,50 +409,32 @@ Single subject decoding of binary PAS comparisons by:
                             
                             # Select classifier architecture
                             is_optimized = clf_name.startswith("Optimized")
-                            model_name = ("Linear SVC" if clf_name == "Optimized Linear SVC" else "Logistic Regression")
-                            
-                            print(f"clf name:{clf_name}")
-                            if clf_name == "Optimized Logistic Regression":
-                                lr = CLASSIFIERS["Logistic Regression"]
-                                clf_current = LogisticRegressionCV(
-                                    cv=inner_cv,
-                                    Cs=c_grid,
-                                    scoring=CV_SCORING_METHOD,
-                                    solver=lr.solver,
-                                    penalty=lr.penalty,
-                                    l1_ratios=(0,),
-                                    max_iter=lr.max_iter,
-                                    class_weight=None if BALANCE_METHOD == "downsampling" else lr.class_weight,
-                                    n_jobs = DECODING_N_JOBS_INNER,
-                                    random_state=RANDOM_STATE,
-                                    refit=True,
-                                    use_legacy_attributes=False # toggled off to match forward compatiable code later, 
-                                                                # that caused a cluttering warning before
-                                )
-                            else:
-                                clf_current = clone(CLASSIFIERS[model_name])
-                                if BALANCE_METHOD == "downsampling":
-                                    clf_current.set_params(class_weight=None)
+                            model_name = (
+                                "Linear SVC"
+                                if clf_name == "Optimized Linear SVC"
+                                else "Logistic Regression"
+                            )
 
-                            # Depending on which balancing method we chose, disable class_weight in classifier
+                            clf_current = clone(CLASSIFIERS[model_name])
+
                             if BALANCE_METHOD == "downsampling":
                                 clf_current.set_params(class_weight=None)
 
-                            # establish baseline fixed model across all subjects and regions.
+                            # Preprocessing must be fitted inside CV
                             pipeline = Pipeline([
                                 ("regress_out_contrast",
-                                RegressOutContrast(n_sensors=n_features)),
+                                 RegressOutContrast(n_sensors=n_features)),
                                 ("scaler", StandardScaler()),
-                                ("pca", "passthrough"), # so do not include
+                                ("pca", "passthrough"),
                                 ("clf", clf_current)
                             ])
 
-                            if is_optimized and clf_name != "Optimized Logistic Regression":
+                            # Tune C using inner cross-validation
+                            # of the ENTIRE preprocessing pipeline
+                            if is_optimized:
                                 estimator = GridSearchCV(
                                     estimator=pipeline,
-                                    param_grid={
-                                        "clf__C": c_grid,
-                                    },
+                                    param_grid={"clf__C": c_grid},
                                     scoring=CV_SCORING_METHOD,
                                     cv=inner_cv,
                                     n_jobs=DECODING_N_JOBS_INNER,
@@ -507,12 +489,8 @@ Single subject decoding of binary PAS comparisons by:
                                 best_clf = best.named_steps["clf"]
                                 best_pca = best.named_steps["pca"]
 
-                                if isinstance(best_clf, LogisticRegressionCV): #asks whether best_clf is of type LogisticRegressionCV
-                                    best_c = float(np.atleast_1d(best_clf.C_)[0])
-                                    c_idx = int(np.argmin(np.abs(best_clf.Cs_ - best_c)))
-                                    inner_score = float(best_clf.scores_[..., c_idx].mean()) 
-                                elif isinstance(fitted, GridSearchCV):
-                                    best_c = float(best_clf.C)
+                                if isinstance(fitted, GridSearchCV):
+                                    best_c = float(fitted.best_params_["clf__C"])
                                     inner_score = float(fitted.best_score_)
                                 else:
                                     best_c = float(best_clf.C)
