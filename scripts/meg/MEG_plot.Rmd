@@ -1,0 +1,196 @@
+---
+title: "MEG_plot"
+output: html_document
+date: "2026-11-08"
+---
+
+```{r}
+library(tidyverse)
+library(ggplot2)
+library(dplyr)
+```
+
+
+```{r}
+
+# Project folder
+project_folder <- "/work/group7/results/meg_results"
+
+# Find all csv files
+files <- list.files(
+  path = project_folder,
+  pattern = "_downsampling_decoding_results\\.csv$",
+  recursive = TRUE,
+  full.names = TRUE
+)
+
+# Import and combine all participants
+all_data <- map_dfr(files, function(file) {
+
+  # Extract participant ID from filename
+  participant_id <- str_extract(
+    basename(file),
+    "^\\d+"
+  )
+
+  read_csv(file, show_col_types = FALSE) %>%
+    mutate(participant = participant_id)
+
+})
+```
+
+
+```{r}
+# Prepare data
+plot_data <- all_data %>%
+  filter(pas_comparison %in% c(
+    "PAS 1 vs 2",
+    "PAS 2 vs 3",
+    "PAS 3 vs 4"
+  )) %>%
+  
+  mutate(
+    pas_comparison = fct_recode(
+      factor(pas_comparison),
+      "NE vs WG" = "PAS 1 vs 2",
+      "WG vs ACE" = "PAS 2 vs 3",
+      "ACE vs CE" = "PAS 3 vs 4"
+    )) %>% 
+
+  filter(
+    (time_window == "VAN_full" &
+       feature_source == "occipital_temporal") |
+    (time_window == "LP_full" &
+       feature_source == "frontal")
+  ) %>%
+
+  # Combine source and time window
+  mutate(
+    condition = case_when(
+      time_window == "VAN_full" ~ "VAN (Occipital-temporal)",
+      time_window == "LP_full" ~ "LP (Frontal)"
+    ),
+
+    condition = factor(
+      condition,
+      levels = c(
+        "VAN (Occipital-temporal)",
+        "LP (Frontal)"
+      )
+    )
+  )
+```
+
+
+```{r}
+# Plotting
+plot_acc <- ggplot(
+  plot_data,
+  aes(
+    x = condition,
+    y = mean_accuracy,
+    group = participant,
+    colour = participant
+  )
+) +
+
+  # Individual participant lines
+  geom_line(
+    alpha = 0.5,
+    linewidth = 0.6
+  ) +
+
+  # Individual observations
+  geom_point(
+    size = 2,
+    alpha = 0.7
+  ) +
+
+  # Group mean: black points
+stat_summary(
+  aes(group = 1),
+  fun = mean,
+  geom = "point",
+  shape = 16,
+  size = 3.5,
+  colour = "black"
+) +
+
+# Line connecting group means
+stat_summary(
+  aes(group = 1),
+  fun = mean,
+  geom = "line",
+  linewidth = 1,
+  colour = "black"
+) +
+
+  # Positioning plots
+facet_wrap(
+  ~ pas_comparison,
+  ncol = 1,
+  strip.position = "top"
+) +
+
+  # Chance-level reference
+  geom_hline(
+    yintercept = 0.5,
+    linetype = "dashed",
+    colour = "black",
+    alpha = 0.6
+  ) +
+
+  labs(
+    x = "Source and Time Window",
+    y = "Decoding Accuracy",
+    colour = "Participant",
+    title = "Classification Accuracy Across Participants"
+  ) +
+
+  coord_cartesian(ylim = c(0.25, 0.70)) +
+
+  theme_minimal() +
+
+  theme(
+  plot.title = element_text(
+    hjust = 0.5,
+    size = 16,
+    family = "Times New Roman"
+  ),
+  text = element_text(
+    family = "Times New Roman"
+  ),
+  axis.text = element_text(size = 11),
+  axis.title = element_text(size = 12),
+
+  # PAS headings
+  strip.placement = "outside",
+  strip.text = element_text(
+    size = 13,
+    face = "bold",
+    hjust = 0.5
+  ),
+
+  legend.position = "right"
+)
+
+plot_path <- "/work/group7/results"
+
+# Save plot
+ggsave(
+  filename = "decoding_accuracy.png",
+  plot = plot_acc,
+  path = plot_path,
+  width = 10,
+  height = 8,
+  dpi = 300
+)
+```
+
+# -------------- MEAN STATS ------------------------
+```{r}
+summary <- plot_data %>% 
+  group_by(pas_comparison, condition) %>% 
+  summarise(mean_accuracy_all = mean(mean_accuracy)) 
+```
+

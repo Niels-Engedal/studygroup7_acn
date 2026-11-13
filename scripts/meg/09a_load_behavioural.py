@@ -16,15 +16,7 @@ logger = logging.getLogger(__name__)
 
 # Loading metadata from epochs
 def load_sensor_metadata(subject: str) -> pd.DataFrame:
-    epochs_path = Path(
-        fnames.epochs(
-            subject=subject,
-            EPOCHS_TMIN=EPOCHS_TMIN,
-            EPOCHS_TMAX=EPOCHS_TMAX,
-            BASELINE=BASELINE,
-            DOWNSAMPLE_RATE=DOWNSAMPLE_RATE,
-        )
-    )
+    epochs_path = f"/work/group7/results/meg_results/{subject}/{subject}_EPOCHS_-0.2_0.7_None_120.fif"
 
     # Load epochs
     epochs = mne.read_epochs(epochs_path, preload=False, verbose=False)
