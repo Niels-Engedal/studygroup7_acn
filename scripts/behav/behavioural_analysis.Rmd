@@ -31,7 +31,7 @@ rm(list = ls())
 path <- "/work/group7/results/behav_results/metadata_all.csv"
 
 # Plotting path
-plot_path = "/work/group7/results/behav_results/plots"
+plot_path = "/work/group7/results/behav_results"
 
 data <- read.csv(path)
 ```
@@ -66,11 +66,19 @@ df_summary <- df %>%
   group_by(subject, subjective_response) %>% 
   summarise(
     accuracy=mean(correct),
-    response_time = mean(subjective_response_time_ms)) %>% 
+    response_time = mean(objective_response_time_ms)) %>% 
   left_join(
     df %>% count(subject, subjective_response, name = "n_pas"),
     by = c("subject", "subjective_response")
   )
+```
+
+# Number of PAS for each participant
+```{r}
+PAS_number <- df %>%
+  filter(correct == 1) %>%
+  count(subject, subjective_response, name = "n_pas") %>%
+  complete(subject, subjective_response, fill = list(n_pas = 0))
 ```
 
 # Summary statistics table for report
@@ -79,7 +87,7 @@ df_table <- df %>%
   group_by(subjective_response) %>% 
   summarise(
     accuracy = mean(correct),
-    response_time = mean(subjective_response_time_ms)
+    response_time = mean(objective_response_time_ms)
   ) %>% 
   left_join(
     df %>% count(subjective_response, name = "n_pas"),
@@ -89,12 +97,48 @@ df_table <- df %>%
 df_sum_all <- df %>% 
   summarise(
     accuracy = mean(correct),
-    response_time = mean(subjective_response_time_ms)
+    response_time = mean(objective_response_time_ms)
   ) 
 ```
 
+```{r}
+df_summary %>%
+  group_by(subjective_response) %>%
+  summarise(
+    mean_n   = mean(n_pas),
+    sd_n     = sd(n_pas),
+    median_n = median(n_pas),
+    min_n    = min(n_pas),
+    max_n    = max(n_pas),
+    total_n  = sum(n_pas)
+  )
+```
 
 # ------------------- PLotting -----------------------------
+# PLotting number of PAS ratings per participant
+```{r}
+plot_PAS <- PAS_number %>%
+  mutate(
+    subjective_response = factor(subjective_response),
+    subject = factor(subject)
+  ) %>%
+  ggplot(aes(x = subject, y = n_pas, fill = subjective_response)) +
+  geom_col() +
+  geom_text(aes(label = n_pas), position = position_stack(vjust = 0.5), size = 3) +
+  labs(
+    x = "Participant",
+    y = "Number of Correct Trials",
+    fill = "PAS score",
+    title = "PAS Ratings per Participant"
+  ) +
+  theme_minimal(base_family = "Times New Roman") +
+  theme(plot.title = element_text(hjust = 0.5))
+
+# save plot
+ggsave(filename = "number_of_PAS.png", plot=plot_PAS, path = plot_path)
+```
+
+
 # Plotting accuracy per PAS
 
 ```{r}
@@ -120,8 +164,8 @@ plot_rt <- ggplot(df_summary, aes(x = subjective_response, y = response_time)) +
   guides(color= guide_legend(title="Subject")) +
   geom_jitter(width = 0, height = 0, size = 2, alpha = 0.7) +
   stat_summary(fun = mean, geom = "point", shape = 16, size = 3, colour = "red") +
-  labs(x = "PAS Rating", y = "Response time") +
-  ggtitle("Average Response Time per Participant for each PAS Rating", ) +
+  labs(x = "PAS Rating", y = "Response time (ms)") +
+  ggtitle("Average Identification Response Time per Participant for each PAS Rating", ) +
   theme_minimal() +
   theme(plot.title = element_text(hjust = 0.5, size=16), text=element_text(family = "Times New Roman"))
 
@@ -173,7 +217,7 @@ summary(contrast(emm_acc, method = "consec", adjust = "bonferroni"), type="respo
 
 ```{r}
 df <- df %>% 
-  mutate(log_rt = log(subjective_response_time_ms))
+  mutate(log_rt = log(objective_response_time_ms))
 
 model_rt <- lmer(log_rt ~ subjective_response + (1|subject), data=df)
 model_rt_null <- lmer(log_rt ~ 1 + (1|subject), data=df)
@@ -191,4 +235,5 @@ summary(model_rt)
 emm_rt <- emmeans(model_rt, ~ subjective_response)
 summary(contrast(emm_rt, method = "consec", adjust = "bonferroni"), type="response")
 ```
+
 
