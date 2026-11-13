@@ -66,10 +66,3 @@ git config --global user.email "{your git email here}"
 
 echo "Git/GitHub setup complete."
 ```
-
-## Repo Structure
-Test ændring Niels
-
-Test ændring Marie
-
-Test niels 2
